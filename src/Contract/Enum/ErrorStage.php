@@ -17,4 +17,5 @@ enum ErrorStage: string
     case FieldProcessing = 'field_processing';
     case Writing = 'writing';
     case Pipeline = 'pipeline';
+    case Observer = 'observer';
 }

@@ -23,10 +23,9 @@ enum EtlErrorCode: string
 
     case InvalidConfiguration = 'invalid_configuration';
     case UnknownComponent = 'unknown_component';
-    case MissingTransformer = 'missing_transformer';
-    case InvalidFieldTransformer = 'invalid_field_transformer';
     case FieldProcessingFailed = 'field_processing_failed';
     case WriterFailed = 'writer_failed';
+    case ObserverFailed = 'observer_failed';
     case MissingContextValue = 'missing_context_value';
     case UnexpectedError = 'unexpected_error';
 }

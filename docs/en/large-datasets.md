@@ -32,8 +32,11 @@ function readCsv(string $path): \Generator
 $dataset = Dataset::fromArrays($fields, readCsv('/path/to/file.csv'), firstSourceLineNumber: 2);
 ```
 
-**Write in batches.** Buffer the rows in your writer and flush them every N rows (e.g. multi-row inserts), instead of one
-query per row — and do not keep the written rows in memory.
+**Write in batches.** Extend [`AbstractBatchWriter`](writers-and-observers.md#writing-by-batches): the rows are flushed
+every N rows (e.g. multi-row inserts) instead of one query per row, and the memory stays bounded by the batch size.
+
+**Report the progress sparingly.** A [`ProgressObserver`](writers-and-observers.md#reporting-progress) with an interval of a
+few thousand rows is enough; updating a database row for every processed row would slow the run down.
 
 **Do not accumulate in your components.** A transformer or a writer must not keep data per row in its properties (a
 lookup cache must be bounded).

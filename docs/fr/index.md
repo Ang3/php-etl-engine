@@ -17,11 +17,17 @@ Dataset (champs + lignes, lues en flux)
    ▼
 Validation de la configuration ── invalide ? ──► erreur fatale, aucune ligne traitée
    │
+   ▼
+Ouverture du writer (writers à cycle de vie)
+   │
    ▼  pour chaque ligne, une à la fois
 Traitement des champs : résolution de la valeur brute ─► exécution des étapes nommées (transformers)
    │
    ▼
-ProcessedRow (entrée, sortie, statut, erreurs) ─► Writer
+ProcessedRow (entrée, sortie, statut, erreurs) ─► Writer ─► observateurs notifiés
+   │
+   ▼
+Fermeture du writer (toujours, une fois ouvert)
    │
    ▼
 EtlReport (compteurs, échantillon d'erreurs, erreur fatale)
@@ -39,5 +45,6 @@ EtlReport (compteurs, échantillon d'erreurs, erreur fatale)
 2. [Champs, sources et cibles](fields.md)
 3. [Référence des transformers génériques](transformers.md)
 4. [Transformers sur mesure et préréglages](custom-transformers.md)
-5. [Erreurs et rapport](errors-and-report.md)
-6. [Gros volumes](large-datasets.md)
+5. [Writers et observateurs](writers-and-observers.md)
+6. [Erreurs et rapport](errors-and-report.md)
+7. [Gros volumes](large-datasets.md)

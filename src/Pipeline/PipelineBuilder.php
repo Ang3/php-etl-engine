@@ -15,6 +15,7 @@ use Ang3\Component\ETL\Contract\ErrorFactoryInterface;
 use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Contract\HeaderResolverInterface;
 use Ang3\Component\ETL\Contract\OutputRowFactoryInterface;
+use Ang3\Component\ETL\Contract\PipelineObserverInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Engine;
 use Ang3\Component\ETL\Factory\DefaultContextFactory;
@@ -44,6 +45,11 @@ final class PipelineBuilder
     private OutputRowFactoryInterface $outputRowFactory;
     private ErrorFactoryInterface $errorFactory;
     private bool $stopOnWriteError = false;
+
+    /**
+     * @var list<PipelineObserverInterface>
+     */
+    private array $observers = [];
 
     public function __construct()
     {
@@ -117,6 +123,16 @@ final class PipelineBuilder
     }
 
     /**
+     * Adds an observer following the runs (e.g. a ProgressObserver).
+     */
+    public function addObserver(PipelineObserverInterface $observer): self
+    {
+        $this->observers[] = $observer;
+
+        return $this;
+    }
+
+    /**
      * Makes a writer failure abort the run (by default it is reported and the run goes on).
      */
     public function stopOnWriteError(bool $stop = true): self
@@ -150,6 +166,7 @@ final class PipelineBuilder
             contextFactory: $this->contextFactory,
             outputRowFactory: $this->outputRowFactory,
             errorFactory: $this->errorFactory,
+            observers: $this->observers,
             stopOnWriteError: $this->stopOnWriteError,
         );
     }

@@ -16,11 +16,17 @@ Dataset (fields + rows, streamed)
    ▼
 Configuration validation ── invalid? ──► fatal error, no row processed
    │
+   ▼
+Writer opened (lifecycle-aware writers)
+   │
    ▼  for each row, one at a time
 Field processing: resolve the raw value ─► run the named steps (transformers)
    │
    ▼
-ProcessedRow (input, output, status, errors) ─► Writer
+ProcessedRow (input, output, status, errors) ─► Writer ─► observers notified
+   │
+   ▼
+Writer closed (always, once opened)
    │
    ▼
 EtlReport (counters, error samples, fatal error)
@@ -38,5 +44,6 @@ EtlReport (counters, error samples, fatal error)
 2. [Fields, sources and targets](fields.md)
 3. [Generic transformers reference](transformers.md)
 4. [Custom transformers and presets](custom-transformers.md)
-5. [Errors and report](errors-and-report.md)
-6. [Large datasets](large-datasets.md)
+5. [Writers and observers](writers-and-observers.md)
+6. [Errors and report](errors-and-report.md)
+7. [Large datasets](large-datasets.md)

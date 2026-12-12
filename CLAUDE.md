@@ -47,8 +47,10 @@ The library normalizes a dataset row by row, for a writer to store the result in
 
 1. Builds a `Definition` from the dataset fields and validates it with the `ConfigurationValidatorInterface` (mandatory). Violations are fatal (stage `Configuration`), exposed by `EtlReport::configurationViolations()`, and no row is processed.
 2. For each row of `DatasetInterface::getRows()` (streamed, one at a time): creates an output row (`OutputRowFactoryInterface`) and a context (`ContextFactoryInterface`, receiving the run options), processes every field with `FieldProcessorInterface`, collecting one `EtlError` per failing field.
-3. Hands a `ProcessedRow` (input, output, status `Valid`/`Invalid`, errors, position) to `WriterInterface::write()` regardless of its validity.
+3. Hands a `ProcessedRow` (input, output, status `Valid`/`Invalid`, errors, position) to `WriterInterface::write()` regardless of its validity, then notifies the observers (`onRowProcessed`).
 4. A writer failure is reported and the run goes on, or is fatal with `stopOnWriteError`. A dataset-level failure is fatal (stage `Pipeline`).
+
+Lifecycle: observers `onStart` → configuration validation → `LifecycleAwareWriterInterface::open()` (failure: fatal, no close) → rows → `close($report)` (always once opened, after an abort too; the report tells whether the run completed; a failure is fatal unless a fatal error already exists) → observers `onFinish`. Observer failures are never fatal (stage `Observer`, code `ObserverFailed`). `AbstractBatchWriter` buffers rows and flushes them by batches (bounded memory); `AbstractPipelineObserver` and `ProgressObserver` help writing observers.
 
 No row is kept once written: memory must not grow with the number of rows (keep it that way in every new component).
 

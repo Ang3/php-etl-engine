@@ -131,4 +131,4 @@ foreach ($violations as $violation) {
 }
 ```
 
-Next: [Errors and report](errors-and-report.md)
+Next: [Writers and observers](writers-and-observers.md)

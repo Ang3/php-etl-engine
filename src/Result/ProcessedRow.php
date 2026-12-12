@@ -11,11 +11,12 @@ namespace Ang3\Component\ETL\Result;
 
 use Ang3\Component\ETL\Contract\Enum\RowStatus;
 use Ang3\Component\ETL\Contract\RowInterface;
+use Ang3\Component\ETL\Error\EtlError;
 
 final readonly class ProcessedRow
 {
     /**
-     * @param array<int, mixed> $errors
+     * @param list<EtlError> $errors errors of the fields of the row
      */
     public function __construct(
         public RowInterface $input,

@@ -87,7 +87,7 @@ format in their parameters.
 - a configuration validator using the same registry: the configuration is checked before the first row;
 - default implementations of every other component (context, output rows, errors, header resolution).
 
-Only the writer is required. Use `stopOnWriteError()` to abort the run on the first writer failure (by default it is
+Only the writer is required. Add [observers](writers-and-observers.md#observers) with `addObserver()`. Use `stopOnWriteError()` to abort the run on the first writer failure (by default it is
 reported and the run goes on).
 
 ## Run options

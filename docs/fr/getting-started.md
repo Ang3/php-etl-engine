@@ -87,7 +87,7 @@ attendu dans leurs paramètres.
 - un validateur de configuration qui utilise le même registre : la configuration est contrôlée avant la première ligne ;
 - les implémentations par défaut de tous les autres composants (contexte, lignes de sortie, erreurs, résolution des entêtes).
 
-Seul le writer est obligatoire. `stopOnWriteError()` arrête le traitement au premier échec du writer (par défaut, l'échec
+Seul le writer est obligatoire. Ajoutez des [observateurs](writers-and-observers.md#observateurs) avec `addObserver()`. `stopOnWriteError()` arrête le traitement au premier échec du writer (par défaut, l'échec
 est rapporté et le traitement continue).
 
 ## Options d'exécution

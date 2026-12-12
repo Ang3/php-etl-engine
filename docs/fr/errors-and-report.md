@@ -7,7 +7,8 @@
 | Échec                                    | Effet                                                                                       |
 |------------------------------------------|---------------------------------------------------------------------------------------------|
 | **Erreur de champ**                      | Jamais fatale. Chaque champ en échec produit une erreur ; la ligne est invalide mais quand même écrite. |
-| **Erreur du writer**                     | Rapportée, le traitement continue — ou fatale avec `stopOnWriteError()`.                    |
+| **Erreur du writer**                     | Rapportée, le traitement continue — ou fatale avec `stopOnWriteError()`. Les échecs d'ouverture et de fermeture sont fatals. |
+| **Erreur d'un observateur**              | Jamais fatale : rapportée comme une erreur technique, le traitement continue.               |
 | **Erreur de configuration ou de dataset** | Fatale : configuration invalide (avant la première ligne), source de lignes défaillante.   |
 
 ## EtlError
@@ -18,7 +19,7 @@ Chaque échec devient un `EtlError` immuable :
 |-----------------------------------------|-------------------------------------------------------------------------|
 | `errorCode`                             | `EtlErrorCode`, par exemple `invalid_date`, `missing_required_field`.   |
 | `type`                                  | `ErrorType::Validation` (les données) ou `ErrorType::Technical` (le moteur, la configuration, un bug). |
-| `stage`                                 | `ErrorStage` : `configuration`, `field_resolution`, `field_transformation`, `writing`, `pipeline`. |
+| `stage`                                 | `ErrorStage` : `configuration`, `field_resolution`, `field_transformation`, `writing`, `pipeline`, `observer`. |
 | `message`                               | Message en anglais, pour les journaux.                                  |
 | `errorParameters`                       | Paramètres structurés (`field`, `value`, `expected`, `transformer`…).   |
 | `appCode` / `appCodeParameters`         | Votre propre code, quand un composant en fournit un.                    |

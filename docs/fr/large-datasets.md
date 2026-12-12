@@ -33,8 +33,13 @@ function readCsv(string $path): \Generator
 $dataset = Dataset::fromArrays($fields, readCsv('/path/to/file.csv'), firstSourceLineNumber: 2);
 ```
 
-**Écrire par lots.** Accumulez les lignes dans votre writer et videz le tampon toutes les N lignes (par exemple avec des
-insertions multi-lignes), plutôt qu'une requête par ligne — et ne gardez pas les lignes écrites en mémoire.
+**Écrire par lots.** Héritez de [`AbstractBatchWriter`](writers-and-observers.md#écrire-par-lots) : les lignes sont écrites
+toutes les N lignes (par exemple avec des insertions multi-lignes) plutôt qu'une requête par ligne, et la mémoire reste
+bornée par la taille des lots.
+
+**Suivre la progression avec parcimonie.** Un [`ProgressObserver`](writers-and-observers.md#suivre-la-progression) avec un
+intervalle de quelques milliers de lignes suffit ; mettre à jour une ligne en base pour chaque ligne traitée ralentirait
+l'exécution.
 
 **Ne rien accumuler dans vos composants.** Un transformer ou un writer ne doit pas conserver de données par ligne dans ses
 propriétés (un cache de recherche doit être borné).

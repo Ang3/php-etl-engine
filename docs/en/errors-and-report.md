@@ -7,7 +7,8 @@
 | Failure                    | Effect                                                                                      |
 |----------------------------|---------------------------------------------------------------------------------------------|
 | **Field error**            | Never fatal. Each failing field produces one error; the row is invalid but still written.   |
-| **Writer error**           | Reported, the run goes on — or fatal with `stopOnWriteError()`.                             |
+| **Writer error**           | Reported, the run goes on — or fatal with `stopOnWriteError()`. Opening and closing failures are fatal. |
+| **Observer error**         | Never fatal: reported as a technical error, the run goes on.                                 |
 | **Configuration / dataset error** | Fatal: invalid configuration (before the first row), broken row source.              |
 
 ## EtlError
@@ -18,7 +19,7 @@ Every failure becomes an immutable `EtlError`:
 |-----------------------------------------|----------------------------------------------------------------------|
 | `errorCode`                             | `EtlErrorCode`, e.g. `invalid_date`, `missing_required_field`.       |
 | `type`                                  | `ErrorType::Validation` (the data) or `ErrorType::Technical` (the engine, the configuration, a bug). |
-| `stage`                                 | `ErrorStage`: `configuration`, `field_resolution`, `field_transformation`, `writing`, `pipeline`. |
+| `stage`                                 | `ErrorStage`: `configuration`, `field_resolution`, `field_transformation`, `writing`, `pipeline`, `observer`. |
 | `message`                               | English message, for logs.                                           |
 | `errorParameters`                       | Structured parameters (`field`, `value`, `expected`, `transformer`...). |
 | `appCode` / `appCodeParameters`         | Your own code, when a component sets one.                            |
