@@ -27,7 +27,7 @@ final class GenericTransformersTest extends TestCase
     {
         $names = array_map(static fn ($transformer): string => $transformer->name(), GenericTransformers::all());
 
-        self::assertSame(['clean', 'case', 'default', 'constant', 'map', 'regex_extract', 'regex_replace', 'number', 'boolean', 'date', 'template', 'email', 'iban', 'bic', 'url', 'uuid', 'country', 'currency', 'split', 'coalesce', 'truncate', 'pad', 'replace', 'ascii', 'keep_characters', 'json', 'hash'], $names);
+        self::assertSame(['clean', 'case', 'default', 'constant', 'map', 'regex_extract', 'regex_replace', 'number', 'boolean', 'date', 'template', 'email', 'iban', 'bic', 'url', 'uuid', 'split', 'coalesce', 'truncate', 'pad', 'replace', 'ascii', 'keep_characters', 'json', 'hash'], $names);
     }
 
     public function testRegistryAcceptsAdditionalTransformers(): void

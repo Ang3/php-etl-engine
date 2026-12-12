@@ -26,8 +26,6 @@ code and structured parameters (`transformer`, `value`, `expected`...).
 | [`bic`](#bic)                     | Clean and validate a BIC                        |
 | [`url`](#url)                     | Clean and validate a URL                        |
 | [`uuid`](#uuid)                   | Clean and validate a UUID                       |
-| [`country`](#country)             | ISO 3166-1 country code                         |
-| [`currency`](#currency)           | ISO 4217 currency code                          |
 | [`split`](#split)                 | Split a text into parts                         |
 | [`coalesce`](#coalesce)           | First filled value among several                |
 | [`truncate`](#truncate)           | Limit the length of a text                      |
@@ -252,8 +250,9 @@ Errors: `invalid_email`.
 
 ## iban
 
-Cleans (spaces, dashes, dots, `IBAN` prefix, case) and validates (ISO 13616): structure, length of the country (IBAN
-registry) and check digits (modulo 97, computed without extension).
+Cleans (spaces, dashes, dots, `IBAN` prefix, case) and checks what never changes (ISO 13616): the structure and the check
+digits (modulo 97, computed without extension). The length of each country follows the SWIFT registry, which evolves:
+check it with the `Iban` constraint of the [validator bridge](#bridges).
 
 | Option       | Type         | Default   | Description                                          |
 |--------------|--------------|-----------|------------------------------------------------------|
@@ -261,7 +260,7 @@ registry) and check digits (modulo 97, computed without extension).
 | `format`     | string       | `compact` | `compact` or `print` (groups of four characters).    |
 | `on_invalid` | string       | `error`   | `error`, `null` or `pass` (the cleaned value).       |
 
-Errors: `invalid_iban`, with the `reason` (structure, country, length or check digits) in the parameters.
+Errors: `invalid_iban`, with the `reason` (structure, country or check digits) in the parameters.
 
 ## bic
 
@@ -297,34 +296,6 @@ Accepts UUIDs with or without dashes, braces or `urn:uuid:` prefix and returns t
 | `on_invalid` | string    | `error` | `error`, `null` or `pass`.          |
 
 Errors: `invalid_uuid`.
-
-## country
-
-Normalizes a country to its ISO 3166-1 code, from an alpha-2 code, an alpha-3 code, an alias or — with ext-intl — its
-name in the configured locales (`France`, `Allemagne`, `Germany`...), ignoring case, accents and spacing.
-
-| Option       | Type         | Default        | Description                                    |
-|--------------|--------------|----------------|------------------------------------------------|
-| `output`     | string       | `alpha2`       | `alpha2` or `alpha3`.                          |
-| `locales`    | list<string> | `["en", "fr"]` | Locales of the country names (needs ext-intl). |
-| `aliases`    | map          | `{}`           | Other names, e.g. `{"Métropole": "FR"}`.       |
-| `countries`  | list<string> | `[]`           | Accepted countries (alpha-2).                  |
-| `on_invalid` | string       | `error`        | `error`, `null` or `pass`.                     |
-
-Errors: `invalid_country`.
-
-## currency
-
-Normalizes a currency to its ISO 4217 code, from a code, a symbol (`€`, `£`, `$`...) or an alias (`euros`...).
-
-| Option       | Type         | Default                 | Description                                       |
-|--------------|--------------|-------------------------|---------------------------------------------------|
-| `symbols`    | map          | €, £, ¥, $ (USD)...     | Symbols and their code (e.g. `{"$": "CAD"}`).     |
-| `aliases`    | map          | euro(s), dollar(s)...   | Names and their code.                             |
-| `currencies` | list<string> | `[]`                    | Accepted codes.                                   |
-| `on_invalid` | string       | `error`                 | `error`, `null` or `pass`.                        |
-
-Errors: `invalid_currency`.
 
 ## split
 
@@ -408,11 +379,20 @@ Errors: `invalid_json`.
 | `algorithm` | string       | `sha256` | Any algorithm of `hash_hmac_algos()`.                                       |
 | `key`       | string\|null | `null`   | HMAC key: recommended to pseudonymize, a plain hash of a guessable value can be reversed. |
 
-## Person names, phone numbers
+## Bridges
 
-Splitting person names (title, first name, last name) needs name dictionaries, and phone numbers need the
-libphonenumber metadata: they are provided by separate packages, `ang3/php-etl-person-name-transformer` and
-`ang3/php-etl-phone-transformer`.
+The transformers of the library are dependency-free and rely on algorithms or formats which do not change over time.
+What needs a library or data evolving over time is provided by separate packages:
+
+| Package                                  | Provides                                                                           |
+|------------------------------------------|------------------------------------------------------------------------------------|
+| `ang3/php-etl-validator-transformer`     | Validation with any Symfony constraint (`Iban` registry, `Bic`, `Isbn`, `Luhn`...) |
+| `ang3/php-etl-intl-transformer`          | Countries, currencies and languages: names, symbols and codes (symfony/intl)       |
+| `ang3/php-etl-phone-transformer`         | Phone numbers (libphonenumber)                                                     |
+| `ang3/php-etl-person-name-transformer`   | Person names: title, first name, last name (name dictionaries)                     |
+
+The rule of thumb: the transformers of the library **clean and normalize**, the validator bridge **validates** against
+maintained references. E.g. an IBAN: `iban` (cleaning, format), then `validate` with the `Iban` constraint.
 
 ## Dirty data
 

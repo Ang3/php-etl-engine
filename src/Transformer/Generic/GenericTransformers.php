@@ -39,8 +39,6 @@ final class GenericTransformers
             new BicTransformer(),
             new UrlTransformer(),
             new UuidTransformer(),
-            new CountryTransformer(),
-            new CurrencyTransformer(),
             new SplitTransformer(),
             new CoalesceTransformer(),
             new TruncateTransformer(),

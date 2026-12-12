@@ -15,9 +15,11 @@ application's own configuration, whatever its format.
 Features
 --------
 
-  * **28 generic transformers** built for dirty data: text (`clean`, `case`, `split`, `truncate`, `pad`, `replace`,
+  * **26 generic transformers** built for dirty data: text (`clean`, `case`, `split`, `truncate`, `pad`, `replace`,
     `ascii`...), numbers (exact, any notation), dates (formats, timezones, spreadsheet serials), emails, IBAN, BIC,
-    URL, UUID, ISO countries and currencies, JSON, hashes — plus your own, and reusable presets.
+    URL, UUID, JSON, hashes — plus your own, and reusable presets. Validation against maintained references
+    (Symfony constraints), countries and currencies, phone numbers and person names come as
+    [separate bridges](docs/en/transformers.md#bridges).
   * **Row filters and validators**, one row at a time: blank or total lines, business exclusions, conditional required
     values, comparisons.
   * **Tolerant column lookup** (case, spacing, accents) and **validation of the data structure** before the first row,

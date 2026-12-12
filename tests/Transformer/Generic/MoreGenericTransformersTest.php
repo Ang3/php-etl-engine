@@ -20,8 +20,6 @@ use Ang3\Component\ETL\Metadata\RowMetadata;
 use Ang3\Component\ETL\Transformer\Generic\AsciiTransformer;
 use Ang3\Component\ETL\Transformer\Generic\BicTransformer;
 use Ang3\Component\ETL\Transformer\Generic\CoalesceTransformer;
-use Ang3\Component\ETL\Transformer\Generic\CountryTransformer;
-use Ang3\Component\ETL\Transformer\Generic\CurrencyTransformer;
 use Ang3\Component\ETL\Transformer\Generic\EmailTransformer;
 use Ang3\Component\ETL\Transformer\Generic\HashTransformer;
 use Ang3\Component\ETL\Transformer\Generic\IbanTransformer;
@@ -76,18 +74,7 @@ final class MoreGenericTransformersTest extends TestCase
         yield 'uuid without dashes' => [new UuidTransformer(), 'urn:uuid:9f4e1c2a8b3d4f6a9c1e2d3b4a5c6d7e', ['case' => 'upper'], '9F4E1C2A-8B3D-4F6A-9C1E-2D3B4A5C6D7E'];
         yield 'uuid version' => [new UuidTransformer(), '9f4e1c2a-8b3d-4f6a-9c1e-2d3b4a5c6d7e', ['versions' => [7], 'on_invalid' => 'null'], null];
 
-        // country
-        yield 'country alpha-2' => [new CountryTransformer(), ' fr ', [], 'FR'];
-        yield 'country alpha-3' => [new CountryTransformer(), 'deu', [], 'DE'];
-        yield 'country to alpha-3' => [new CountryTransformer(), 'FR', ['output' => 'alpha3'], 'FRA'];
-        yield 'country alias' => [new CountryTransformer(), 'Métropole', ['aliases' => ['metropole' => 'FR']], 'FR'];
-        yield 'country not accepted' => [new CountryTransformer(), 'DE', ['countries' => ['FR'], 'on_invalid' => 'null'], null];
 
-        // currency
-        yield 'currency symbol' => [new CurrencyTransformer(), ' € ', [], 'EUR'];
-        yield 'currency code' => [new CurrencyTransformer(), 'chf', [], 'CHF'];
-        yield 'currency alias' => [new CurrencyTransformer(), 'Euros', [], 'EUR'];
-        yield 'currency custom symbol' => [new CurrencyTransformer(), '$', ['symbols' => ['$' => 'CAD']], 'CAD'];
 
         // split
         yield 'split list' => [new SplitTransformer(), ' red ; green|| blue ', [], ['red', 'green', 'blue']];
@@ -148,13 +135,10 @@ final class MoreGenericTransformersTest extends TestCase
         yield 'email invalid' => [new EmailTransformer(), 'john@', [], EtlErrorCode::InvalidEmail];
         yield 'email several' => [new EmailTransformer(), 'a@example.com b@example.com', [], EtlErrorCode::InvalidEmail];
         yield 'iban check digits' => [new IbanTransformer(), 'FR7630006000011234567890188', [], EtlErrorCode::InvalidIban];
-        yield 'iban length' => [new IbanTransformer(), 'FR763000600001123456789018', [], EtlErrorCode::InvalidIban];
         yield 'iban country' => [new IbanTransformer(), 'DE89370400440532013000', ['countries' => ['FR']], EtlErrorCode::InvalidIban];
         yield 'bic structure' => [new BicTransformer(), 'BNP123', [], EtlErrorCode::InvalidBic];
         yield 'url invalid' => [new UrlTransformer(), 'http://', [], EtlErrorCode::InvalidUrl];
         yield 'uuid invalid' => [new UuidTransformer(), 'not-a-uuid', [], EtlErrorCode::InvalidUuid];
-        yield 'country unknown' => [new CountryTransformer(), 'Atlantis', [], EtlErrorCode::InvalidCountry];
-        yield 'currency unknown' => [new CurrencyTransformer(), 'peanuts', [], EtlErrorCode::InvalidCurrency];
         yield 'json invalid' => [new JsonTransformer(), '{broken', [], EtlErrorCode::InvalidJson];
     }
 

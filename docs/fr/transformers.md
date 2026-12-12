@@ -26,8 +26,6 @@ portant un code dédié et des paramètres structurés (`transformer`, `value`, 
 | [`bic`](#bic)                     | Nettoyer et valider un BIC                           |
 | [`url`](#url)                     | Nettoyer et valider une URL                          |
 | [`uuid`](#uuid)                   | Nettoyer et valider un UUID                          |
-| [`country`](#country)             | Code pays ISO 3166-1                                 |
-| [`currency`](#currency)           | Code devise ISO 4217                                 |
 | [`split`](#split)                 | Découper un texte                                    |
 | [`coalesce`](#coalesce)           | Première valeur renseignée parmi plusieurs           |
 | [`truncate`](#truncate)           | Limiter la longueur d'un texte                       |
@@ -255,8 +253,9 @@ Erreurs : `invalid_email`.
 
 ## iban
 
-Nettoie (espaces, tirets, points, préfixe `IBAN`, casse) et valide (ISO 13616) : structure, longueur du pays (registre
-IBAN) et clé de contrôle (modulo 97, calculé sans extension).
+Nettoie (espaces, tirets, points, préfixe `IBAN`, casse) et contrôle ce qui ne change jamais (ISO 13616) : la structure et
+la clé de contrôle (modulo 97, calculée sans extension). La longueur de chaque pays suit le registre SWIFT, qui évolue :
+contrôlez-la avec la contrainte `Iban` du [bridge validator](#bridges).
 
 | Option       | Type         | Défaut    | Description                                            |
 |--------------|--------------|-----------|--------------------------------------------------------|
@@ -264,7 +263,7 @@ IBAN) et clé de contrôle (modulo 97, calculé sans extension).
 | `format`     | string       | `compact` | `compact` ou `print` (groupes de quatre caractères).   |
 | `on_invalid` | string       | `error`   | `error`, `null` ou `pass` (la valeur nettoyée).        |
 
-Erreurs : `invalid_iban`, avec le motif (`reason` : structure, pays, longueur ou clé) dans les paramètres.
+Erreurs : `invalid_iban`, avec le motif (`reason` : structure, pays ou clé) dans les paramètres.
 
 ## bic
 
@@ -300,35 +299,6 @@ Accepte les UUID avec ou sans tirets, accolades ou préfixe `urn:uuid:`, et renv
 | `on_invalid` | string    | `error` | `error`, `null` ou `pass`.               |
 
 Erreurs : `invalid_uuid`.
-
-## country
-
-Normalise un pays en code ISO 3166-1, à partir d'un code alpha-2, d'un code alpha-3, d'un alias ou — avec ext-intl — de
-son nom dans les langues configurées (`France`, `Allemagne`, `Germany`…), sans tenir compte de la casse, des accents ni
-des espaces.
-
-| Option       | Type         | Défaut         | Description                                         |
-|--------------|--------------|----------------|-----------------------------------------------------|
-| `output`     | string       | `alpha2`       | `alpha2` ou `alpha3`.                               |
-| `locales`    | list<string> | `["en", "fr"]` | Langues des noms de pays (nécessite ext-intl).      |
-| `aliases`    | map          | `{}`           | Autres noms, par exemple `{"Métropole": "FR"}`.     |
-| `countries`  | list<string> | `[]`           | Pays acceptés (alpha-2).                            |
-| `on_invalid` | string       | `error`        | `error`, `null` ou `pass`.                          |
-
-Erreurs : `invalid_country`.
-
-## currency
-
-Normalise une devise en code ISO 4217, à partir d'un code, d'un symbole (`€`, `£`, `$`…) ou d'un alias (`euros`…).
-
-| Option       | Type         | Défaut                  | Description                                             |
-|--------------|--------------|-------------------------|---------------------------------------------------------|
-| `symbols`    | map          | €, £, ¥, $ (USD)…       | Symboles et leur code (par exemple `{"$": "CAD"}`).     |
-| `aliases`    | map          | euro(s), dollar(s)…     | Noms et leur code.                                      |
-| `currencies` | list<string> | `[]`                    | Codes acceptés.                                         |
-| `on_invalid` | string       | `error`                 | `error`, `null` ou `pass`.                              |
-
-Erreurs : `invalid_currency`.
 
 ## split
 
@@ -414,11 +384,20 @@ Erreurs : `invalid_json`.
 | `algorithm` | string       | `sha256` | N'importe quel algorithme de `hash_hmac_algos()`.                                   |
 | `key`       | string\|null | `null`   | Clé HMAC : recommandée pour pseudonymiser, un hash simple d'une valeur devinable peut être inversé. |
 
-## Noms de personnes, numéros de téléphone
+## Bridges
 
-La séparation des noms de personnes (civilité, prénom, nom) nécessite des dictionnaires de noms, et les numéros de
-téléphone les métadonnées de libphonenumber : ils sont fournis par des paquets séparés,
-`ang3/php-etl-person-name-transformer` et `ang3/php-etl-phone-transformer`.
+Les transformers de la librairie sont sans dépendance et reposent sur des algorithmes ou des formats qui ne changent pas
+dans le temps. Ce qui nécessite une bibliothèque ou des données qui évoluent est fourni par des paquets séparés :
+
+| Paquet                                   | Fournit                                                                                 |
+|------------------------------------------|-----------------------------------------------------------------------------------------|
+| `ang3/php-etl-validator-transformer`     | La validation avec n'importe quelle contrainte Symfony (registre `Iban`, `Bic`, `Isbn`, `Luhn`…) |
+| `ang3/php-etl-intl-transformer`          | Pays, devises et langues : noms, symboles et codes (symfony/intl)                       |
+| `ang3/php-etl-phone-transformer`         | Numéros de téléphone (libphonenumber)                                                   |
+| `ang3/php-etl-person-name-transformer`   | Noms de personnes : civilité, prénom, nom (dictionnaires de noms)                       |
+
+La règle : les transformers de la librairie **nettoient et normalisent**, le bridge validator **valide** selon des
+référentiels maintenus. Par exemple pour un IBAN : `iban` (nettoyage, format), puis `validate` avec la contrainte `Iban`.
 
 ## Données sales
 

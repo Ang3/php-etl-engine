@@ -25,8 +25,6 @@ enum EtlErrorCode: string
     case InvalidUrl = 'invalid_url';
     case InvalidUuid = 'invalid_uuid';
     case InvalidJson = 'invalid_json';
-    case InvalidCountry = 'invalid_country';
-    case InvalidCurrency = 'invalid_currency';
     case UnmappedValue = 'unmapped_value';
     case PatternMismatch = 'pattern_mismatch';
     case MissingTemplateValue = 'missing_template_value';

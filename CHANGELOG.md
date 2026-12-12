@@ -9,15 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Generic transformers: `email`, `iban`, `bic`, `url`, `uuid`, `country` (ISO 3166-1), `currency` (ISO 4217), `split`,
+- Generic transformers: `email`, `iban` (cleaning, structure and check digits), `bic`, `url`, `uuid`, `split`,
   `coalesce`, `truncate`, `pad`, `replace`, `ascii`, `keep_characters`, `json` and `hash`, with dedicated error codes
-  (`invalid_email`, `invalid_iban`, `invalid_bic`, `invalid_url`, `invalid_uuid`, `invalid_json`, `invalid_country`,
-  `invalid_currency`).
+  (`invalid_email`, `invalid_iban`, `invalid_bic`, `invalid_url`, `invalid_uuid`, `invalid_json`).
 
 ### Changed
 
 - The library is described as a declarative engine: it never reads an application configuration, the consumer builds
   the definition from its own.
+- What needs a library or data evolving over time (validation against maintained references, countries and currencies,
+  phone numbers, person names) is left to bridge packages named `ang3/php-etl-<name>-transformer`.
 
 ## [0.1.0] - 2026-12-13
 
