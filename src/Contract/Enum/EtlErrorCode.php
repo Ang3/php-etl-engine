@@ -15,6 +15,8 @@ enum EtlErrorCode: string
     case InvalidFieldValue = 'invalid_field_value';
     case UnsupportedFieldValue = 'unsupported_field_value';
 
+    case InvalidConfiguration = 'invalid_configuration';
+    case UnknownComponent = 'unknown_component';
     case MissingTransformer = 'missing_transformer';
     case InvalidFieldTransformer = 'invalid_field_transformer';
     case FieldProcessingFailed = 'field_processing_failed';
