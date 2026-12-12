@@ -137,4 +137,4 @@ $progress = new ProgressObserver(function (EtlReport $report, bool $finished): v
 }, interval: 5000);
 ```
 
-Next: [Errors and report](errors-and-report.md)
+Next: [Columns and data structure](data-structure.md)

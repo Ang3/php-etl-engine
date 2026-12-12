@@ -50,7 +50,7 @@ The library normalizes a dataset row by row, for a writer to store the result in
 3. Hands a `ProcessedRow` (input, output, status `Valid`/`Invalid`, errors, position) to `WriterInterface::write()` regardless of its validity, then notifies the observers (`onRowProcessed`).
 4. A writer failure is reported and the run goes on, or is fatal with `stopOnWriteError`. A dataset-level failure is fatal (stage `Pipeline`).
 
-Lifecycle: observers `onStart` → configuration validation → `LifecycleAwareWriterInterface::open()` (failure: fatal, no close) → rows → `close($report)` (always once opened, after an abort too; the report tells whether the run completed; a failure is fatal unless a fatal error already exists) → observers `onFinish`. Observer failures are never fatal (stage `Observer`, code `ObserverFailed`). `AbstractBatchWriter` buffers rows and flushes them by batches (bounded memory); `AbstractPipelineObserver` and `ProgressObserver` help writing observers.
+Lifecycle: observers `onStart` → configuration validation → structure validation (`ColumnsAwareDatasetInterface` with known columns, `StructureValidatorInterface`/`DefaultStructureValidator`; errors are fatal unless `failOnStructureErrors` is false) → `LifecycleAwareWriterInterface::open()` (failure: fatal, no close) → rows → `close($report)` (always once opened, after an abort too; the report tells whether the run completed; a failure is fatal unless a fatal error already exists) → observers `onFinish`. Observer failures are never fatal (stage `Observer`, code `ObserverFailed`). `AbstractBatchWriter` buffers rows and flushes them by batches (bounded memory); `AbstractPipelineObserver` and `ProgressObserver` help writing observers.
 
 No row is kept once written: memory must not grow with the number of rows (keep it that way in every new component).
 
@@ -58,13 +58,17 @@ No row is kept once written: memory must not grow with the number of rows (keep 
 
 `FieldMetadata` (final, readonly): `reference`, optional `FieldSourceMetadata` (key, aliases, default, required), optional `FieldTargetMetadata` (subject, field; none means a virtual field), `steps` (list of `ComponentMetadata`: transformer name + raw options) and free-form `metadata`.
 
-`DefaultFieldProcessor` resolves the raw value through `FieldValueResolverInterface` (`DefaultFieldValueResolver` + `HeaderResolverInterface`), then runs the steps in order, taking each transformer from a `ComponentRegistry<FieldTransformerInterface>` and resolving its options once (cached in a `WeakMap`). Unexpected throwables are wrapped in `FieldProcessingException` (stage, step index, transformer name); `EtlException`s are rethrown untouched.
+`DefaultFieldProcessor` resolves the raw value through `FieldValueResolverInterface` (`DefaultFieldValueResolver` + `ColumnResolverInterface`: `NormalizingColumnResolver` by default, `DefaultColumnResolver` for exact names), then runs the steps in order, taking each transformer from a `ComponentRegistry<FieldTransformerInterface>` and resolving its options once (cached in a `WeakMap`). Unexpected throwables are wrapped in `FieldProcessingException` (stage, step index, transformer name); `EtlException`s are rethrown untouched.
 
 ### Configurable components
 
 `ConfigurableComponentInterface` (name + `OptionsSchema`) is the base of named components: `FieldTransformerInterface`, `RowFilterInterface`, `RowValidatorInterface`. Row rules work on one row at a time; generic ones live in `src/Filter/Generic/` and `src/Validator/Generic/` and share `Rule\Condition`. `OptionsSchema`/`OptionDefinition`/`OptionType` (`src/Options/`) describe and resolve options without dependency (defaults, unknown keys, types, list/map items, allowed values, custom validators, consumer `metadata`), collecting every violation as a `ConfigurationViolation` with its path (e.g. `fields[3].steps[1].options.decimal_separator`). `ComponentRegistry` indexes components by name. `DefaultConfigurationValidator` validates a `Definition` without any data. `ChainTransformer` composes configured steps into a reusable named preset.
 
 The generic transformers live in `src/Transformer/Generic/` (`GenericTransformers::all()`/`registry()`), share `GenericTransformerTrait` (typed option access, errors) and `StringHelper` (multibyte with fallback). They stay dependency-free: a transformer needing a third-party library belongs to a separate bridge package.
+
+### Columns and structure
+
+A column is a key of the input rows, whatever the source (never assume a file). `ColumnNormalizer` (case, spacing, accents, optional separators) and `ColumnMatcher` (candidates tried in order, exact then normalized; ambiguity never resolved silently) are shared by `NormalizingColumnResolver` (runtime, per-dataset index) and `DefaultStructureValidator` (before the first row, `StructureReport` with violations, severities, suggestions and the field → column mapping), so that both always agree.
 
 ### Context and rows
 

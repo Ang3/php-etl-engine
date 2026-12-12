@@ -17,6 +17,9 @@ Dataset (definition: fields, row filters, row validators + rows, streamed)
 Configuration validation ── invalid? ──► fatal error, no row processed
    │
    ▼
+Structure validation (known columns) ── errors? ──► fatal error, no row processed
+   │
+   ▼
 Writer opened (lifecycle-aware writers)
    │
    ▼  for each row, one at a time
@@ -52,5 +55,6 @@ EtlReport (counters, error samples, fatal error)
 4. [Custom transformers and presets](custom-transformers.md)
 5. [Row filters and validators](row-rules.md)
 6. [Writers and observers](writers-and-observers.md)
-7. [Errors and report](errors-and-report.md)
-8. [Large datasets](large-datasets.md)
+7. [Columns and data structure](data-structure.md)
+8. [Errors and report](errors-and-report.md)
+9. [Large datasets](large-datasets.md)

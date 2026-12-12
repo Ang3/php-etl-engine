@@ -9,15 +9,18 @@
 
 namespace Ang3\Component\ETL\Pipeline;
 
+use Ang3\Component\ETL\Column\ColumnMatcher;
+use Ang3\Component\ETL\Column\ColumnNormalizer;
 use Ang3\Component\ETL\Configuration\DefaultConfigurationValidator;
+use Ang3\Component\ETL\Contract\ColumnResolverInterface;
 use Ang3\Component\ETL\Contract\ContextFactoryInterface;
 use Ang3\Component\ETL\Contract\ErrorFactoryInterface;
 use Ang3\Component\ETL\Contract\FieldTransformerInterface;
-use Ang3\Component\ETL\Contract\HeaderResolverInterface;
 use Ang3\Component\ETL\Contract\OutputRowFactoryInterface;
 use Ang3\Component\ETL\Contract\PipelineObserverInterface;
 use Ang3\Component\ETL\Contract\RowFilterInterface;
 use Ang3\Component\ETL\Contract\RowValidatorInterface;
+use Ang3\Component\ETL\Contract\StructureValidatorInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Engine;
 use Ang3\Component\ETL\Factory\DefaultContextFactory;
@@ -28,7 +31,8 @@ use Ang3\Component\ETL\Processor\DefaultFieldProcessor;
 use Ang3\Component\ETL\Processor\DefaultRowRulesProcessor;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
 use Ang3\Component\ETL\Resolver\DefaultFieldValueResolver;
-use Ang3\Component\ETL\Resolver\DefaultHeaderResolver;
+use Ang3\Component\ETL\Resolver\NormalizingColumnResolver;
+use Ang3\Component\ETL\Structure\DefaultStructureValidator;
 use Ang3\Component\ETL\Transformer\Generic\GenericTransformers;
 use Ang3\Component\ETL\Validator\Generic\GenericRowValidators;
 
@@ -55,7 +59,11 @@ final class PipelineBuilder
     private ComponentRegistry $rowValidators;
 
     private ?WriterInterface $writer = null;
-    private HeaderResolverInterface $headerResolver;
+    private ColumnMatcher $columnMatcher;
+    private ?ColumnResolverInterface $columnResolver = null;
+    private ?StructureValidatorInterface $structureValidator = null;
+    private bool $unknownColumnsAsErrors = false;
+    private bool $failOnStructureErrors = true;
     private ContextFactoryInterface $contextFactory;
     private OutputRowFactoryInterface $outputRowFactory;
     private ErrorFactoryInterface $errorFactory;
@@ -71,7 +79,7 @@ final class PipelineBuilder
         $this->transformers = GenericTransformers::registry();
         $this->rowFilters = GenericRowFilters::registry();
         $this->rowValidators = GenericRowValidators::registry();
-        $this->headerResolver = new DefaultHeaderResolver();
+        $this->columnMatcher = new ColumnMatcher();
         $this->contextFactory = new DefaultContextFactory();
         $this->outputRowFactory = new DefaultOutputRowFactory();
         $this->errorFactory = new DefaultErrorFactory();
@@ -149,9 +157,54 @@ final class PipelineBuilder
         return $this;
     }
 
-    public function headerResolver(HeaderResolverInterface $headerResolver): self
+    /**
+     * Sets how column names are normalized, both to read the values and to validate the structure of the data (by
+     * default: trimmed, inner spaces collapsed, case- and accent-insensitive).
+     */
+    public function columnNormalizer(ColumnNormalizer $normalizer): self
     {
-        $this->headerResolver = $headerResolver;
+        $this->columnMatcher = new ColumnMatcher($normalizer);
+
+        return $this;
+    }
+
+    /**
+     * Makes the columns used by no field structure errors (warnings by default).
+     */
+    public function unknownColumnsAsErrors(bool $errors = true): self
+    {
+        $this->unknownColumnsAsErrors = $errors;
+
+        return $this;
+    }
+
+    /**
+     * Whether structure errors abort the run before the first row (true by default).
+     */
+    public function failOnStructureErrors(bool $fail = true): self
+    {
+        $this->failOnStructureErrors = $fail;
+
+        return $this;
+    }
+
+    /**
+     * Replaces the structure validator (by default: DefaultStructureValidator with the column normalizer).
+     */
+    public function structureValidator(StructureValidatorInterface $structureValidator): self
+    {
+        $this->structureValidator = $structureValidator;
+
+        return $this;
+    }
+
+    /**
+     * Replaces the column resolver (by default: NormalizingColumnResolver with the column normalizer; use
+     * DefaultColumnResolver to read the columns by their exact name only).
+     */
+    public function columnResolver(ColumnResolverInterface $columnResolver): self
+    {
+        $this->columnResolver = $columnResolver;
 
         return $this;
     }
@@ -222,6 +275,15 @@ final class PipelineBuilder
     }
 
     /**
+     * Validator of the structure of the data, sharing the column normalizer of the pipeline: usable on its own, e.g. to
+     * check data before processing it.
+     */
+    public function getStructureValidator(): StructureValidatorInterface
+    {
+        return $this->structureValidator ?? new DefaultStructureValidator($this->columnMatcher, $this->unknownColumnsAsErrors);
+    }
+
+    /**
      * @throws \LogicException when no writer was given
      */
     public function build(): DefaultPipeline
@@ -232,7 +294,8 @@ final class PipelineBuilder
 
         return new DefaultPipeline(
             configurationValidator: new DefaultConfigurationValidator($this->transformers, $this->rowFilters, $this->rowValidators),
-            fieldProcessor: new DefaultFieldProcessor(new DefaultFieldValueResolver($this->headerResolver), $this->transformers),
+            structureValidator: $this->getStructureValidator(),
+            fieldProcessor: new DefaultFieldProcessor(new DefaultFieldValueResolver($this->columnResolver ?? new NormalizingColumnResolver($this->columnMatcher)), $this->transformers),
             rowRulesProcessor: new DefaultRowRulesProcessor($this->rowFilters, $this->rowValidators),
             writer: $this->writer,
             contextFactory: $this->contextFactory,
@@ -240,6 +303,7 @@ final class PipelineBuilder
             errorFactory: $this->errorFactory,
             observers: $this->observers,
             stopOnWriteError: $this->stopOnWriteError,
+            failOnStructureErrors: $this->failOnStructureErrors,
         );
     }
 

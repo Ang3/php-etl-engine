@@ -9,28 +9,25 @@
 
 namespace Ang3\Component\ETL\Resolver;
 
+use Ang3\Component\ETL\Contract\ColumnResolverInterface;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\FieldValueResolverInterface;
-use Ang3\Component\ETL\Contract\HeaderResolverInterface;
 use Ang3\Component\ETL\Exception\MissingRequiredFieldValueException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Metadata\FieldSourceMetadata;
 
 final readonly class DefaultFieldValueResolver implements FieldValueResolverInterface
 {
     public function __construct(
-        private HeaderResolverInterface $headerResolver,
+        private ColumnResolverInterface $columnResolver,
     ) {
     }
 
     public function resolve(FieldMetadata $field, ContextInterface $context): mixed
     {
-        $source = $field->source;
-
-        if (null === $source) {
-            return $context->getInput($field->reference);
-        }
-
-        $key = $this->headerResolver->resolve($source, $context);
+        // Without source, the column named like the field is read
+        $source = $field->source ?? new FieldSourceMetadata($field->reference);
+        $key = $this->columnResolver->resolve($source, $context);
 
         if (null !== $key) {
             return $context->getInput($key);

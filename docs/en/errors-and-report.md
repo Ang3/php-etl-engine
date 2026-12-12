@@ -10,6 +10,7 @@
 | **Writer error**           | Reported, the run goes on — or fatal with `stopOnWriteError()`. Opening and closing failures are fatal. |
 | **Observer error**         | Never fatal: reported as a technical error, the run goes on.                                 |
 | **Configuration / dataset error** | Fatal: invalid configuration (before the first row), broken row source.              |
+| **Structure error**        | Fatal by default, before the first row: missing required or ambiguous columns ([details](data-structure.md)). |
 
 ## EtlError
 
@@ -19,7 +20,7 @@ Every failure becomes an immutable `EtlError`:
 |-----------------------------------------|----------------------------------------------------------------------|
 | `errorCode`                             | `EtlErrorCode`, e.g. `invalid_date`, `missing_required_field`.       |
 | `type`                                  | `ErrorType::Validation` (the data) or `ErrorType::Technical` (the engine, the configuration, a bug). |
-| `stage`                                 | `ErrorStage`: `configuration`, `field_resolution`, `field_transformation`, `row_filtering`, `row_validation`, `writing`, `pipeline`, `observer`. |
+| `stage`                                 | `ErrorStage`: `configuration`, `structure`, `field_resolution`, `field_transformation`, `row_filtering`, `row_validation`, `writing`, `pipeline`, `observer`. |
 | `message`                               | English message, for logs.                                           |
 | `errorParameters`                       | Structured parameters (`field`, `value`, `expected`, `transformer`...). |
 | `appCode` / `appCodeParameters`         | Your own code, when a component sets one.                            |
@@ -51,6 +52,7 @@ reasons — never by the number of rows.
 | `sampleErrors()`               | The first errors (100 by default: `new EtlReport(maxSampleErrors: ...)`).          |
 | `hasFatalError()` / `fatalError()` | Whether the run was aborted, and why.                                          |
 | `configurationViolations()`    | The violations when the configuration was invalid.                                 |
+| `structureReport()`            | The [structure validation](data-structure.md), when the columns were known.        |
 | `startedAt()` / `finishedAt()` / `duration()` | When the run started and finished, its duration in seconds.         |
 
 The report is not a persistence mechanism: **store every error from your writer** (each `ProcessedRow` carries its

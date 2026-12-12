@@ -9,6 +9,7 @@
 
 namespace Ang3\Component\ETL\Pipeline;
 
+use Ang3\Component\ETL\Contract\ColumnsAwareDatasetInterface;
 use Ang3\Component\ETL\Contract\ConfigurationValidatorInterface;
 use Ang3\Component\ETL\Contract\ContextFactoryInterface;
 use Ang3\Component\ETL\Contract\ContextInterface;
@@ -26,6 +27,7 @@ use Ang3\Component\ETL\Contract\PipelineInterface;
 use Ang3\Component\ETL\Contract\PipelineObserverInterface;
 use Ang3\Component\ETL\Contract\RowInterface;
 use Ang3\Component\ETL\Contract\RowRulesProcessorInterface;
+use Ang3\Component\ETL\Contract\StructureValidatorInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Error\EtlError;
@@ -40,7 +42,8 @@ use Ang3\Component\ETL\Result\SkipReason;
 /**
  * Validates the configuration, then processes the rows one at a time and hands each of them to the writer.
  *
- * Run order: observers notified of the start, configuration validated, writer opened (lifecycle-aware writers), rows
+ * Run order: observers notified of the start, configuration validated, structure of the data validated (datasets
+ * knowing their columns), writer opened (lifecycle-aware writers), rows
  * processed and written one at a time, writer closed (always, once opened), observers notified of the end.
  *
  * Rows are streamed: none is kept once written, so the memory used does not grow with the number of rows.
@@ -50,10 +53,12 @@ readonly class DefaultPipeline implements PipelineInterface
 {
     /**
      * @param list<PipelineObserverInterface> $observers
-     * @param bool                            $stopOnWriteError whether a writer failure aborts the run (by default it is reported and the run goes on)
+     * @param bool                            $stopOnWriteError      whether a writer failure aborts the run (by default it is reported and the run goes on)
+     * @param bool                            $failOnStructureErrors whether structure errors abort the run before the first row
      */
     public function __construct(
         private ConfigurationValidatorInterface $configurationValidator,
+        private StructureValidatorInterface $structureValidator,
         private FieldProcessorInterface $fieldProcessor,
         private RowRulesProcessorInterface $rowRulesProcessor,
         private WriterInterface $writer,
@@ -62,6 +67,7 @@ readonly class DefaultPipeline implements PipelineInterface
         private ErrorFactoryInterface $errorFactory,
         private array $observers = [],
         private bool $stopOnWriteError = false,
+        private bool $failOnStructureErrors = true,
     ) {
     }
 
@@ -90,7 +96,9 @@ readonly class DefaultPipeline implements PipelineInterface
     {
         $definition = $dataset->getDefinition();
 
-        if (!$this->validateConfiguration($definition, $report) || !$this->openWriter($dataset, $options, $report)) {
+        if (!$this->validateConfiguration($definition, $report)
+            || !$this->validateStructure($dataset, $definition, $report)
+            || !$this->openWriter($dataset, $options, $report)) {
             return;
         }
 
@@ -244,6 +252,34 @@ readonly class DefaultPipeline implements PipelineInterface
             message: $exception->getMessage(),
             errorParameters: $exception->errorParameters(),
             exceptionClass: $exception::class,
+        ));
+
+        return false;
+    }
+
+    /**
+     * Validates the columns of the data before the first row, when the dataset knows them.
+     */
+    private function validateStructure(DatasetInterface $dataset, Definition $definition, EtlReport $report): bool
+    {
+        if (!$dataset instanceof ColumnsAwareDatasetInterface || null === ($columns = $dataset->getColumns())) {
+            return true;
+        }
+
+        $structureReport = $this->structureValidator->validate($definition, $columns);
+        $report->setStructureReport($structureReport);
+        $errors = $structureReport->errors();
+
+        if ([] === $errors || !$this->failOnStructureErrors) {
+            return true;
+        }
+
+        $report->markFatal(new EtlError(
+            errorCode: EtlErrorCode::StructureViolation,
+            type: ErrorType::Validation,
+            stage: ErrorStage::Structure,
+            message: sprintf("Invalid structure of the data:\n- %s", implode("\n- ", array_map(static fn ($violation): string => $violation->message, $errors))),
+            errorParameters: ['violations' => \count($errors)],
         ));
 
         return false;

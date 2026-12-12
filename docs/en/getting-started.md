@@ -85,7 +85,9 @@ format in their parameters.
 
 - the [generic transformers](transformers.md) registered by default (add yours with `addTransformer()`);
 - a configuration validator using the same registry: the configuration is checked before the first row;
-- default implementations of every other component (context, output rows, errors, header resolution).
+- a tolerant [column lookup](data-structure.md) (case, spacing, accents) and a structure validation of the data when its
+  columns are known;
+- default implementations of every other component (context, output rows, errors).
 
 Only the writer is required. Add [observers](writers-and-observers.md#observers) with `addObserver()`. Use `stopOnWriteError()` to abort the run on the first writer failure (by default it is
 reported and the run goes on).

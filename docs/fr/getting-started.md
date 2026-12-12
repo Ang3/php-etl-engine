@@ -85,7 +85,9 @@ attendu dans leurs paramètres.
 
 - les [transformers génériques](transformers.md) enregistrés par défaut (ajoutez les vôtres avec `addTransformer()`) ;
 - un validateur de configuration qui utilise le même registre : la configuration est contrôlée avant la première ligne ;
-- les implémentations par défaut de tous les autres composants (contexte, lignes de sortie, erreurs, résolution des entêtes).
+- une [recherche des colonnes](data-structure.md) tolérante (casse, espaces, accents) et une validation de la structure
+  des données quand leurs colonnes sont connues ;
+- les implémentations par défaut de tous les autres composants (contexte, lignes de sortie, erreurs).
 
 Seul le writer est obligatoire. Ajoutez des [observateurs](writers-and-observers.md#observateurs) avec `addObserver()`. `stopOnWriteError()` arrête le traitement au premier échec du writer (par défaut, l'échec
 est rapporté et le traitement continue).

@@ -11,6 +11,7 @@ namespace Ang3\Component\ETL\Result;
 
 use Ang3\Component\ETL\Configuration\ConfigurationViolation;
 use Ang3\Component\ETL\Error\EtlError;
+use Ang3\Component\ETL\Structure\StructureReport;
 
 /**
  * Outcome of a run: row counters, error counters, a capped sample of errors, the fatal error and the configuration
@@ -73,6 +74,7 @@ final class EtlReport
      */
     private array $configurationViolations = [];
 
+    private ?StructureReport $structureReport = null;
     private ?EtlError $fatalError = null;
     private ?\DateTimeImmutable $startedAt = null;
     private ?\DateTimeImmutable $finishedAt = null;
@@ -138,6 +140,11 @@ final class EtlReport
     public function setConfigurationViolations(array $violations): void
     {
         $this->configurationViolations = $violations;
+    }
+
+    public function setStructureReport(StructureReport $structureReport): void
+    {
+        $this->structureReport = $structureReport;
     }
 
     public function addError(EtlError $error): void
@@ -295,6 +302,14 @@ final class EtlReport
     public function configurationViolations(): array
     {
         return $this->configurationViolations;
+    }
+
+    /**
+     * The validation of the structure of the data, when its columns were known before the first row.
+     */
+    public function structureReport(): ?StructureReport
+    {
+        return $this->structureReport;
     }
 
     public function hasFatalError(): bool

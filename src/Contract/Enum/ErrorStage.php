@@ -12,6 +12,7 @@ namespace Ang3\Component\ETL\Contract\Enum;
 enum ErrorStage: string
 {
     case Configuration = 'configuration';
+    case Structure = 'structure';
     case FieldResolution = 'field_resolution';
     case FieldTransformation = 'field_transformation';
     case FieldProcessing = 'field_processing';

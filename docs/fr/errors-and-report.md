@@ -10,6 +10,7 @@
 | **Erreur du writer**                     | Rapportée, le traitement continue — ou fatale avec `stopOnWriteError()`. Les échecs d'ouverture et de fermeture sont fatals. |
 | **Erreur d'un observateur**              | Jamais fatale : rapportée comme une erreur technique, le traitement continue.               |
 | **Erreur de configuration ou de dataset** | Fatale : configuration invalide (avant la première ligne), source de lignes défaillante.   |
+| **Erreur de structure**                  | Fatale par défaut, avant la première ligne : colonnes obligatoires absentes ou ambiguës ([détails](data-structure.md)). |
 
 ## EtlError
 
@@ -19,7 +20,7 @@ Chaque échec devient un `EtlError` immuable :
 |-----------------------------------------|-------------------------------------------------------------------------|
 | `errorCode`                             | `EtlErrorCode`, par exemple `invalid_date`, `missing_required_field`.   |
 | `type`                                  | `ErrorType::Validation` (les données) ou `ErrorType::Technical` (le moteur, la configuration, un bug). |
-| `stage`                                 | `ErrorStage` : `configuration`, `field_resolution`, `field_transformation`, `row_filtering`, `row_validation`, `writing`, `pipeline`, `observer`. |
+| `stage`                                 | `ErrorStage` : `configuration`, `structure`, `field_resolution`, `field_transformation`, `row_filtering`, `row_validation`, `writing`, `pipeline`, `observer`. |
 | `message`                               | Message en anglais, pour les journaux.                                  |
 | `errorParameters`                       | Paramètres structurés (`field`, `value`, `expected`, `transformer`…).   |
 | `appCode` / `appCodeParameters`         | Votre propre code, quand un composant en fournit un.                    |
@@ -52,6 +53,7 @@ distincts — jamais par le nombre de lignes.
 | `sampleErrors()`               | Les premières erreurs (100 par défaut : `new EtlReport(maxSampleErrors: ...)`).    |
 | `hasFatalError()` / `fatalError()` | Si l'exécution a été interrompue, et pourquoi.                                 |
 | `configurationViolations()`    | Les violations quand la configuration était invalide.                              |
+| `structureReport()`            | La [validation de structure](data-structure.md), quand les colonnes étaient connues. |
 | `startedAt()` / `finishedAt()` / `duration()` | Début et fin de l'exécution, sa durée en secondes.                  |
 
 Le rapport n'est pas un mécanisme de persistance : **enregistrez toutes les erreurs depuis votre writer** (chaque

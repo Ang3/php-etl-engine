@@ -18,6 +18,9 @@ Dataset (définition : champs, filtres, validateurs + lignes lues en flux)
 Validation de la configuration ── invalide ? ──► erreur fatale, aucune ligne traitée
    │
    ▼
+Validation de la structure (colonnes connues) ── erreurs ? ──► erreur fatale, aucune ligne traitée
+   │
+   ▼
 Ouverture du writer (writers à cycle de vie)
    │
    ▼  pour chaque ligne, une à la fois
@@ -53,5 +56,6 @@ EtlReport (compteurs, échantillon d'erreurs, erreur fatale)
 4. [Transformers sur mesure et préréglages](custom-transformers.md)
 5. [Filtres et validateurs de ligne](row-rules.md)
 6. [Writers et observateurs](writers-and-observers.md)
-7. [Erreurs et rapport](errors-and-report.md)
-8. [Gros volumes](large-datasets.md)
+7. [Colonnes et structure des données](data-structure.md)
+8. [Erreurs et rapport](errors-and-report.md)
+9. [Gros volumes](large-datasets.md)

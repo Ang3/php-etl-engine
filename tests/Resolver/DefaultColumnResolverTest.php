@@ -13,16 +13,16 @@ use Ang3\Component\ETL\Context\DefaultContext;
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Metadata\FieldSourceMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
-use Ang3\Component\ETL\Resolver\DefaultHeaderResolver;
+use Ang3\Component\ETL\Resolver\DefaultColumnResolver;
 use PHPUnit\Framework\TestCase;
 
-final class DefaultHeaderResolverTest extends TestCase
+final class DefaultColumnResolverTest extends TestCase
 {
-    private DefaultHeaderResolver $resolver;
+    private DefaultColumnResolver $resolver;
 
     protected function setUp(): void
     {
-        $this->resolver = new DefaultHeaderResolver();
+        $this->resolver = new DefaultColumnResolver();
     }
 
     public function testReturnsTheKeyWhenPresentInTheInput(): void

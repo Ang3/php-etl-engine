@@ -15,8 +15,8 @@ use Ang3\Component\ETL\Exception\MissingRequiredFieldValueException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\FieldSourceMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
+use Ang3\Component\ETL\Resolver\DefaultColumnResolver;
 use Ang3\Component\ETL\Resolver\DefaultFieldValueResolver;
-use Ang3\Component\ETL\Resolver\DefaultHeaderResolver;
 use PHPUnit\Framework\TestCase;
 
 final class DefaultFieldValueResolverTest extends TestCase
@@ -25,7 +25,7 @@ final class DefaultFieldValueResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->resolver = new DefaultFieldValueResolver(new DefaultHeaderResolver());
+        $this->resolver = new DefaultFieldValueResolver(new DefaultColumnResolver());
     }
 
     public function testResolvesByReferenceWhenTheFieldHasNoSource(): void

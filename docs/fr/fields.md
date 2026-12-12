@@ -25,7 +25,8 @@ new FieldSourceMetadata(
 );
 ```
 
-Sans source, c'est la colonne qui porte le nom de la référence du champ qui est lue.
+Sans source, c'est la colonne qui porte le nom de la référence du champ qui est lue. Les noms de colonne sont comparés
+avec tolérance (casse, espaces, accents) : voir [Colonnes et structure des données](data-structure.md).
 
 ## Cibles et champs virtuels
 
@@ -74,7 +75,8 @@ Un nouveau contexte est créé pour chaque ligne et abandonné une fois la ligne
 ## Lignes et datasets
 
 - `Definition` — les champs, [filtres et validateurs de ligne](row-rules.md) d'un dataset.
-- `Dataset` — dataset prêt à l'emploi, à partir d'une `Definition` ou simplement d'une liste de champs.
+- `Dataset` — dataset prêt à l'emploi, à partir d'une `Definition` ou simplement d'une liste de champs, éventuellement
+  avec ses colonnes (pour [valider sa structure](data-structure.md#valider-la-structure-avant-le-traitement)).
   `Dataset::fromArrays($definition, $rows, $firstSourceLineNumber)` transforme des tableaux simples en lignes
   positionnées, à la volée (un générateur reste lu en flux).
 - `IndexedRowMetadata` — ligne d'entrée immuable, avec sa position et son numéro de ligne dans la source.

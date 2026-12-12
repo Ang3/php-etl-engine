@@ -14,6 +14,8 @@ enum EtlErrorCode: string
     case MissingRequiredField = 'missing_required_field';
     case InvalidFieldValue = 'invalid_field_value';
     case UnsupportedFieldValue = 'unsupported_field_value';
+    case AmbiguousColumn = 'ambiguous_column';
+    case StructureViolation = 'structure_violation';
     case InvalidNumber = 'invalid_number';
     case InvalidDate = 'invalid_date';
     case InvalidBoolean = 'invalid_boolean';
