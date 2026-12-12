@@ -36,6 +36,14 @@ final class InvalidFieldValueExceptionTest extends TestCase
         self::assertSame('array', $exception->errorParameters()['value']);
     }
 
+    public function testDateValueIsStringifiedAsAtom(): void
+    {
+        $field = new FieldMetadata(reference: 'date', type: 'date');
+        $exception = new InvalidFieldValueException($field, new \DateTimeImmutable('2026-01-15 10:30:00', new \DateTimeZone('UTC')));
+
+        self::assertSame('2026-01-15T10:30:00+00:00', $exception->errorParameters()['value']);
+    }
+
     public function testValueIsNullWhenTheValueIsNull(): void
     {
         $field = new FieldMetadata(reference: 'amount', type: 'float');

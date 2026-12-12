@@ -11,6 +11,7 @@ namespace Ang3\Component\ETL\Tests\Context;
 
 use Ang3\Component\ETL\Context\DefaultContext;
 use Ang3\Component\ETL\Contract\DatasetInterface;
+use Ang3\Component\ETL\Exception\MissingContextValueException;
 use Ang3\Component\ETL\Metadata\IndexedRowMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
 use PHPUnit\Framework\TestCase;
@@ -149,8 +150,8 @@ final class DefaultContextTest extends TestCase
     {
         $context = new DefaultContext($this->createStub(DatasetInterface::class), new RowMetadata(), new RowMetadata());
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Missing required key "key"');
+        $this->expectException(MissingContextValueException::class);
+        $this->expectExceptionMessage('Missing required key "key".');
 
         $context->getRequired('key');
     }

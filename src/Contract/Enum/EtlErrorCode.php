@@ -19,5 +19,6 @@ enum EtlErrorCode: string
     case InvalidFieldTransformer = 'invalid_field_transformer';
     case FieldProcessingFailed = 'field_processing_failed';
     case WriterFailed = 'writer_failed';
+    case MissingContextValue = 'missing_context_value';
     case UnexpectedError = 'unexpected_error';
 }

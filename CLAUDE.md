@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PHP ETL Abstraction Layer (`ang3/php-etl`), namespace `Ang3\Component\ETL\`. Requires PHP >= 8.2. This is a library (composer `type: component`), not an application — there is no entrypoint to run, only the source under `src/`.
+PHP ETL Abstraction Layer (`ang3/php-etl-engine`), namespace `Ang3\Component\ETL\`. Requires PHP >= 8.2. This is a library (composer `type: component`), not an application — there is no entrypoint to run, only the source under `src/`.
 
 ## Language
 

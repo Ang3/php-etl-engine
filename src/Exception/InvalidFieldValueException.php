@@ -14,6 +14,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 final class InvalidFieldValueException extends ValidationEtlException
 {
+    use ValueStringifierTrait;
+
     public function __construct(
         private readonly FieldMetadata $field,
         private readonly mixed $value,
@@ -47,18 +49,5 @@ final class InvalidFieldValueException extends ValidationEtlException
     public function value(): mixed
     {
         return $this->value;
-    }
-
-    private static function stringifyValue(mixed $value): ?string
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        if (is_scalar($value)) {
-            return (string) $value;
-        }
-
-        return get_debug_type($value);
     }
 }

@@ -14,6 +14,7 @@ use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\MutableRowInterface;
 use Ang3\Component\ETL\Contract\PositionedRowInterface;
 use Ang3\Component\ETL\Contract\RowInterface;
+use Ang3\Component\ETL\Exception\MissingContextValueException;
 
 class DefaultContext implements CacheAwareContextInterface
 {
@@ -157,7 +158,7 @@ class DefaultContext implements CacheAwareContextInterface
     public function getRequired(string $key): mixed
     {
         if (!$this->has($key)) {
-            throw new \RuntimeException(sprintf('Missing required key "%s"', $key));
+            throw new MissingContextValueException($key);
         }
 
         return $this->get($key);

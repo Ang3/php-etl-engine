@@ -15,6 +15,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 final class FieldProcessingException extends TechnicalEtlException implements StagedExceptionInterface
 {
+    use ValueStringifierTrait;
+
     public function __construct(
         private readonly FieldMetadata $field,
         private readonly ErrorStage $stage,
@@ -54,18 +56,5 @@ final class FieldProcessingException extends TechnicalEtlException implements St
     public function rawValue(): mixed
     {
         return $this->rawValue;
-    }
-
-    private static function stringifyValue(mixed $value): ?string
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        if (is_scalar($value)) {
-            return (string) $value;
-        }
-
-        return get_debug_type($value);
     }
 }
