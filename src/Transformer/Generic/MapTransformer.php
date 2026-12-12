@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -24,7 +24,7 @@ use Ang3\Component\ETL\Options\OptionType;
  * missing from the table: "error", "pass" (unchanged), "default" (the "default" option) or "null". Null is returned
  * unchanged.
  */
-final class MapTransformer implements NamedFieldTransformerInterface
+final class MapTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

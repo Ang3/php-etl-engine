@@ -30,10 +30,13 @@ final class EtlReport
      */
     private array $configurationViolations = [];
 
-    public function __construct(
-        private readonly int $maxSampleErrors = 100,
-        private ?EtlError $fatalError = null,
-    ) {
+    private ?EtlError $fatalError = null;
+
+    /**
+     * @param int $maxSampleErrors maximum number of errors kept as samples: the memory used does not grow with the number of rows
+     */
+    public function __construct(private readonly int $maxSampleErrors = 100)
+    {
     }
 
     public function incrementProcessedRows(): void

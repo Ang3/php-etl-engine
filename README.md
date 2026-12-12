@@ -4,15 +4,12 @@ PHP ETL Engine
 [![CI](https://github.com/Ang3/php-etl-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ang3/php-etl-engine/actions/workflows/ci.yml)
 [![PHP Version Require](https://img.shields.io/badge/php-%3E%3D8.2-8892BF.svg)](composer.json)
 
-The PHP ETL Engine is a small, contract-first abstraction layer for building Extract-Transform-Load
-pipelines. It turns the rows of a dataset into output rows through a configurable, per-field resolution
-and transformation process, collecting validation and technical errors along the way instead of failing
-the whole run on the first mistake.
+The PHP ETL Engine **normalizes data row by row**, typically before storing it in a staging table. For each source row
+it produces a normalized, typed row, a status and actionable errors — without failing the whole run on the first mistake,
+and with a constant memory footprint, whatever the number of rows.
 
-Every stage of the pipeline — how a field's raw value is resolved, how it is transformed, how a
-processed row is written, how an unexpected exception becomes a reportable error — is defined as a
-small interface under `Ang3\Component\ETL\Contract\`, each with a default implementation you can use
-as-is or replace with your own.
+Pipelines are **driven by configuration**: each field declares where its value comes from, a chain of named
+transformations with options, and where it goes. The configuration is validated before the first row.
 
 Installation
 ------------
@@ -21,70 +18,42 @@ Installation
 composer require ang3/php-etl-engine
 ```
 
-Requirements
-------------
-
-  * PHP >= 8.2
+Requires PHP >= 8.2. No other dependency.
 
 Usage
 -----
 
 ```php
-use Ang3\Component\ETL\Engine;
-use Ang3\Component\ETL\Factory\DefaultContextFactory;
-use Ang3\Component\ETL\Factory\DefaultErrorFactory;
-use Ang3\Component\ETL\Factory\DefaultOutputRowFactory;
-use Ang3\Component\ETL\Pipeline\DefaultPipeline;
-use Ang3\Component\ETL\Processor\DefaultFieldProcessor;
-use Ang3\Component\ETL\Registry\FieldTransformerRegistry;
-use Ang3\Component\ETL\Resolver\DefaultFieldValueResolver;
-use Ang3\Component\ETL\Resolver\DefaultHeaderResolver;
+use Ang3\Component\ETL\Dataset\Dataset;
+use Ang3\Component\ETL\Metadata\ComponentMetadata;
+use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Metadata\FieldSourceMetadata;
+use Ang3\Component\ETL\Metadata\FieldTargetMetadata;
+use Ang3\Component\ETL\Pipeline\PipelineBuilder;
 
-$transformers = new FieldTransformerRegistry();
-$transformers->add($myFieldTransformer); // your own FieldTransformerInterface implementation(s)
-
-$pipeline = new DefaultPipeline(
-    contextFactory: new DefaultContextFactory(),
-    fieldProcessor: new DefaultFieldProcessor(
-        new DefaultFieldValueResolver(new DefaultHeaderResolver()),
-        $transformers,
+$fields = [
+    new FieldMetadata(
+        reference: 'amount',
+        source: new FieldSourceMetadata(key: 'Total', aliases: ['Amount']),
+        target: new FieldTargetMetadata('order', 'amount'),
+        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2])],
     ),
-    outputRowFactory: new DefaultOutputRowFactory(),
-    writer: $myWriter, // your own WriterInterface implementation
-    errorFactory: new DefaultErrorFactory(),
-);
+];
 
-$engine = new Engine($pipeline);
-$report = $engine->process($myDataset); // your own DatasetInterface implementation
-
-if ($report->hasErrors()) {
-    foreach ($report->sampleErrors() as $error) {
-        // $error->message, $error->stage, $error->fieldReference(), ...
-    }
-}
+$engine = PipelineBuilder::create()->writer($myWriter)->buildEngine();
+$report = $engine->process(Dataset::fromArrays($fields, $rows));
 ```
 
-`$report` is an `Ang3\Component\ETL\Result\EtlReport`: processed/valid/invalid/written row counters,
-plus a capped sample of the `Ang3\Component\ETL\Error\EtlError`s collected while processing.
+Generic transformers are included: `clean`, `case`, `default`, `constant`, `map`, `regex_extract`, `regex_replace`,
+`number`, `boolean`, `date` and `template`. Write your own by implementing `FieldTransformerInterface`.
 
-By default, a field error never aborts the run: every field of a row is attempted, each failure is
-collected, and the row is still handed to the writer (marked invalid) so it can decide what to do with
-it. A writer failure, on the other hand, can be made fatal on the spot by passing `strict: true` to
-`DefaultPipeline` — see `Ang3\Component\ETL\Pipeline\DefaultPipeline::OPTION_STRICT_WRITE_ERRORS`.
+Documentation
+-------------
 
-Extension points
-----------------
+The cookbook covers everything, from the first pipeline to large datasets:
 
-Implement these interfaces to integrate the engine with your own data sources and destinations:
-
-  * `DatasetInterface` — supplies the field schema and the rows to iterate.
-  * `WriterInterface` — persists each processed row.
-  * `FieldTransformerInterface` — transforms a resolved raw value; register it on a
-    `FieldTransformerRegistry`, or compose several with `ChainFieldTransformer`.
-  * `FieldValueResolverInterface` / `HeaderResolverInterface` — customize how raw values are located in
-    an input row.
-  * `ContextFactoryInterface` / `OutputRowFactoryInterface` — customize the per-row context and output
-    row implementations.
+  * 🇬🇧 [English](docs/en/index.md)
+  * 🇫🇷 [Français](docs/fr/index.md)
 
 Resources
 ---------

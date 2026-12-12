@@ -12,7 +12,7 @@ namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 use Ang3\Component\ETL\Context\DefaultContext;
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\EtlException;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
@@ -72,10 +72,10 @@ final class RegexTransformerTest extends TestCase
     /**
      * @param array<string, mixed> $options
      */
-    private function apply(NamedFieldTransformerInterface $transformer, mixed $value, array $options): mixed
+    private function apply(FieldTransformerInterface $transformer, mixed $value, array $options): mixed
     {
         $context = new DefaultContext($this->createStub(DatasetInterface::class), new RowMetadata(), new RowMetadata());
 
-        return $transformer->transform($value, $transformer->optionsSchema()->resolve($options), new FieldMetadata('field', 'mixed'), $context);
+        return $transformer->transform($value, $transformer->optionsSchema()->resolve($options), new FieldMetadata('field'), $context);
     }
 }

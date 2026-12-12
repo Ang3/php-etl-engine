@@ -22,7 +22,8 @@ final class DefaultContextFactory implements ContextFactoryInterface
         DatasetInterface $dataset,
         RowInterface $input,
         MutableRowInterface $output,
+        array $options = [],
     ): ContextInterface {
-        return new DefaultContext($dataset, $input, $output);
+        return new DefaultContext($dataset, $input, $output, $options);
     }
 }

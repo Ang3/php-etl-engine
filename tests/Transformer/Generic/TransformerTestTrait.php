@@ -11,14 +11,14 @@ namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
 use Ang3\Component\ETL\Context\DefaultContext;
 use Ang3\Component\ETL\Contract\DatasetInterface;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\EtlException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
 
 trait TransformerTestTrait
 {
-    abstract protected function makeTransformer(): NamedFieldTransformerInterface;
+    abstract protected function makeTransformer(): FieldTransformerInterface;
 
     /**
      * @param array<string, mixed> $options
@@ -30,7 +30,7 @@ trait TransformerTestTrait
         $transformer = $this->makeTransformer();
         $context = new DefaultContext($this->createStub(DatasetInterface::class), new RowMetadata($input), new RowMetadata($output));
 
-        return $transformer->transform($value, $transformer->optionsSchema()->resolve($options), new FieldMetadata('field', 'mixed'), $context);
+        return $transformer->transform($value, $transformer->optionsSchema()->resolve($options), new FieldMetadata('field'), $context);
     }
 
     /**

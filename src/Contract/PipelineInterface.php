@@ -13,5 +13,10 @@ use Ang3\Component\ETL\Result\EtlReport;
 
 interface PipelineInterface
 {
-    public function process(DatasetInterface $dataset): EtlReport;
+    /**
+     * Processes every row of the dataset, one at a time.
+     *
+     * @param array<string, mixed> $options options of the run, exposed to every component through the context
+     */
+    public function process(DatasetInterface $dataset, array $options = []): EtlReport;
 }

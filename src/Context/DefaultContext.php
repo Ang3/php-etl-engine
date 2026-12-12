@@ -9,29 +9,28 @@
 
 namespace Ang3\Component\ETL\Context;
 
-use Ang3\Component\ETL\Contract\CacheAwareContextInterface;
+use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\MutableRowInterface;
 use Ang3\Component\ETL\Contract\PositionedRowInterface;
 use Ang3\Component\ETL\Contract\RowInterface;
 use Ang3\Component\ETL\Exception\MissingContextValueException;
 
-class DefaultContext implements CacheAwareContextInterface
+class DefaultContext implements ContextInterface
 {
-    /**
-     * @var array<string, mixed>
-     */
-    private array $options = [];
-
     /**
      * @var array<string, mixed>
      */
     private array $cache = [];
 
+    /**
+     * @param array<string, mixed> $options options of the run
+     */
     public function __construct(
         private readonly DatasetInterface $dataset,
         private readonly RowInterface $input,
         private readonly MutableRowInterface $output,
+        private readonly array $options = [],
     ) {
     }
 
@@ -138,11 +137,6 @@ class DefaultContext implements CacheAwareContextInterface
         return array_key_exists($key, $this->cache);
     }
 
-    public function setOption(string $key, mixed $value): void
-    {
-        $this->options[$key] = $value;
-    }
-
     public function getOption(string $key, mixed $default = null): mixed
     {
         return array_key_exists($key, $this->options)
@@ -153,6 +147,11 @@ class DefaultContext implements CacheAwareContextInterface
     public function hasOption(string $key): bool
     {
         return array_key_exists($key, $this->options);
+    }
+
+    public function options(): array
+    {
+        return $this->options;
     }
 
     public function getRequired(string $key): mixed

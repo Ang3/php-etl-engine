@@ -9,7 +9,7 @@
 
 namespace Ang3\Component\ETL\Transformer\Generic;
 
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
 
 /**
@@ -18,7 +18,7 @@ use Ang3\Component\ETL\Registry\ComponentRegistry;
 final class GenericTransformers
 {
     /**
-     * @return list<NamedFieldTransformerInterface>
+     * @return list<FieldTransformerInterface>
      */
     public static function all(): array
     {
@@ -40,13 +40,13 @@ final class GenericTransformers
     /**
      * Creates a transformer registry holding the generic transformers, followed by the given ones.
      *
-     * @param iterable<NamedFieldTransformerInterface> $transformers
+     * @param iterable<FieldTransformerInterface> $transformers
      *
-     * @return ComponentRegistry<NamedFieldTransformerInterface>
+     * @return ComponentRegistry<FieldTransformerInterface>
      */
     public static function registry(iterable $transformers = []): ComponentRegistry
     {
-        /** @var ComponentRegistry<NamedFieldTransformerInterface> $registry */
+        /** @var ComponentRegistry<FieldTransformerInterface> $registry */
         $registry = new ComponentRegistry(self::all(), 'transformer');
 
         foreach ($transformers as $transformer) {

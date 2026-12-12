@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -21,7 +21,7 @@ use Ang3\Component\ETL\Options\OptionType;
  *
  * Scalars and Stringable objects are converted to strings first; null is returned unchanged.
  */
-final class CleanTransformer implements NamedFieldTransformerInterface
+final class CleanTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

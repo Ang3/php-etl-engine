@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Configuration;
 
 use Ang3\Component\ETL\Contract\ConfigurableComponentInterface;
 use Ang3\Component\ETL\Contract\ConfigurationValidatorInterface;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
@@ -25,10 +25,10 @@ use Ang3\Component\ETL\Registry\ComponentRegistry;
 final readonly class DefaultConfigurationValidator implements ConfigurationValidatorInterface
 {
     /**
-     * @param ComponentRegistry<NamedFieldTransformerInterface> $transformers
+     * @param ComponentRegistry<FieldTransformerInterface> $transformers
      */
     public function __construct(
-        private ComponentRegistry $transformers = new ComponentRegistry(componentType: 'transformer'),
+        private ComponentRegistry $transformers,
     ) {
     }
 

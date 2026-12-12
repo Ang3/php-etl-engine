@@ -12,30 +12,49 @@ namespace Ang3\Component\ETL\Processor;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\FieldProcessorInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Contract\FieldValueResolverInterface;
 use Ang3\Component\ETL\Exception\EtlException;
 use Ang3\Component\ETL\Exception\FieldProcessingException;
+use Ang3\Component\ETL\Exception\InvalidConfigurationException;
+use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
-use Ang3\Component\ETL\Registry\FieldTransformerRegistry;
+use Ang3\Component\ETL\Registry\ComponentRegistry;
 
-final readonly class DefaultFieldProcessor implements FieldProcessorInterface
+/**
+ * Resolves the raw value of a field, runs its steps in order and writes the result on the output row.
+ *
+ * The options of each step are resolved once and kept for the next rows: the memory used does not grow with the
+ * number of rows.
+ */
+final class DefaultFieldProcessor implements FieldProcessorInterface
 {
+    /**
+     * @var \WeakMap<ComponentMetadata, array<string, mixed>>
+     */
+    private \WeakMap $resolvedOptions;
+
+    /**
+     * @param ComponentRegistry<FieldTransformerInterface> $transformers
+     */
     public function __construct(
-        private FieldValueResolverInterface $valueResolver,
-        private FieldTransformerRegistry $transformers,
+        private readonly FieldValueResolverInterface $valueResolver,
+        private readonly ComponentRegistry $transformers,
     ) {
+        $this->resolvedOptions = new \WeakMap();
     }
 
     public function process(FieldMetadata $field, ContextInterface $context): void
     {
-        $rawValue = $this->resolveValue($field, $context);
-        $value = $this->transformValue($field, $context, $rawValue);
+        $value = $rawValue = $this->resolveValue($field, $context);
+
+        foreach ($field->steps as $index => $step) {
+            $value = $this->runStep($field, $index, $step, $value, $rawValue, $context);
+        }
+
         $context->set($field->reference, $value);
     }
 
-    /**
-     * @internal
-     */
     private function resolveValue(FieldMetadata $field, ContextInterface $context): mixed
     {
         try {
@@ -47,19 +66,34 @@ final readonly class DefaultFieldProcessor implements FieldProcessorInterface
         }
     }
 
-    /**
-     * @internal
-     */
-    private function transformValue(FieldMetadata $field, ContextInterface $context, mixed $rawValue): mixed
+    private function runStep(FieldMetadata $field, int $index, ComponentMetadata $step, mixed $value, mixed $rawValue, ContextInterface $context): mixed
     {
-        try {
-            $transformer = $this->transformers->get($field);
+        $transformer = $this->transformers->get($step->name);
 
-            return $transformer->transform($rawValue, $field, $context);
+        try {
+            return $transformer->transform($value, $this->resolveOptions($transformer, $step, $index), $field, $context);
         } catch (EtlException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new FieldProcessingException(field: $field, stage: ErrorStage::FieldTransformation, rawValue: $rawValue, previous: $e);
+            throw new FieldProcessingException(field: $field, stage: ErrorStage::FieldTransformation, rawValue: $rawValue, previous: $e, step: $index, transformer: $step->name);
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveOptions(FieldTransformerInterface $transformer, ComponentMetadata $step, int $index): array
+    {
+        if (isset($this->resolvedOptions[$step])) {
+            return $this->resolvedOptions[$step];
+        }
+
+        try {
+            $options = $transformer->optionsSchema()->resolve($step->options);
+        } catch (InvalidConfigurationException $e) {
+            throw $e->withPathPrefix(sprintf('steps[%d].options', $index));
+        }
+
+        return $this->resolvedOptions[$step] = $options;
     }
 }

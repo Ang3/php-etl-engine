@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\EtlException;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Transformer\Generic\TemplateTransformer;
@@ -23,20 +23,20 @@ final class TemplateTransformerTest extends TestCase
     public function testPlaceholdersReadProcessedFieldsThenInputColumns(): void
     {
         self::assertSame(
-            'DUPONT Jean (C/3 n°42)',
-            $this->transform(null, ['template' => '{last_name} {first_name} (C/3 n°{Numéro du C/3})'], input: ['Numéro du C/3' => 42, 'last_name' => 'raw'], output: ['last_name' => 'DUPONT', 'first_name' => 'Jean']),
+            'SMITH John (customer #42)',
+            $this->transform(null, ['template' => '{last_name} {first_name} (customer #{Customer number})'], input: ['Customer number' => 42, 'last_name' => 'raw'], output: ['last_name' => 'SMITH', 'first_name' => 'John']),
         );
     }
 
     public function testCurrentValuePlaceholder(): void
     {
-        self::assertSame('Invoice F-1', $this->transform('F-1', ['template' => 'Invoice {@value}']));
+        self::assertSame('Order A-1', $this->transform('A-1', ['template' => 'Order {@value}']));
     }
 
     public function testMissingValues(): void
     {
-        self::assertSame('DUPONT', $this->transform(null, ['template' => '{last_name} {first_name}'], output: ['last_name' => 'DUPONT']));
-        self::assertSame('DUPONT {first_name}', $this->transform(null, ['template' => '{last_name} {first_name}', 'missing' => 'keep'], output: ['last_name' => 'DUPONT']));
+        self::assertSame('SMITH', $this->transform(null, ['template' => '{last_name} {first_name}'], output: ['last_name' => 'SMITH']));
+        self::assertSame('SMITH {first_name}', $this->transform(null, ['template' => '{last_name} {first_name}', 'missing' => 'keep'], output: ['last_name' => 'SMITH']));
         self::assertNull($this->transform(null, ['template' => '{first_name}']));
         self::assertSame('', $this->transform(null, ['template' => '{first_name}', 'empty_to_null' => false]));
 
@@ -72,7 +72,7 @@ final class TemplateTransformerTest extends TestCase
         $this->makeTransformer()->optionsSchema()->resolve(['template' => '']);
     }
 
-    protected function makeTransformer(): NamedFieldTransformerInterface
+    protected function makeTransformer(): FieldTransformerInterface
     {
         return new TemplateTransformer();
     }

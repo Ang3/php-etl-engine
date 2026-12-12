@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -21,7 +21,7 @@ use Ang3\Component\ETL\Options\OptionType;
  *
  * "when": "null" (null only), "empty" (null, empty string or empty array) or "blank" (empty, or a whitespace-only string).
  */
-final class DefaultValueTransformer implements NamedFieldTransformerInterface
+final class DefaultValueTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

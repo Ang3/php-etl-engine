@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Transformer\Generic\CleanTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -57,7 +57,7 @@ final class CleanTransformerTest extends TestCase
         self::assertSame(EtlErrorCode::UnsupportedFieldValue, $this->transformError(['a'])->errorCode());
     }
 
-    protected function makeTransformer(): NamedFieldTransformerInterface
+    protected function makeTransformer(): FieldTransformerInterface
     {
         return new CleanTransformer();
     }

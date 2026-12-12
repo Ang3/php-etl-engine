@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -22,7 +22,7 @@ use Ang3\Component\ETL\Options\OptionType;
  *
  * "limit" caps the number of replacements (-1: no limit). Null is returned unchanged.
  */
-final class RegexReplaceTransformer implements NamedFieldTransformerInterface
+final class RegexReplaceTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

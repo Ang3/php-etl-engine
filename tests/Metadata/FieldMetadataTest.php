@@ -18,7 +18,7 @@ final class FieldMetadataTest extends TestCase
 {
     public function testFieldWithoutTargetIsVirtual(): void
     {
-        $field = new FieldMetadata(reference: 'ref', type: 'string');
+        $field = new FieldMetadata(reference: 'ref');
 
         self::assertTrue($field->isVirtual());
         self::assertFalse($field->hasTarget());
@@ -26,7 +26,7 @@ final class FieldMetadataTest extends TestCase
 
     public function testFieldWithTargetIsNotVirtual(): void
     {
-        $field = new FieldMetadata(reference: 'ref', type: 'string', target: new FieldTargetMetadata('subject', 'field'));
+        $field = new FieldMetadata(reference: 'ref', target: new FieldTargetMetadata('subject', 'field'));
 
         self::assertFalse($field->isVirtual());
         self::assertTrue($field->hasTarget());
@@ -36,24 +36,24 @@ final class FieldMetadataTest extends TestCase
     {
         $step = new ComponentMetadata('trim', ['characters' => ' ']);
 
-        self::assertSame([], (new FieldMetadata(reference: 'ref', type: 'string'))->steps);
-        self::assertFalse((new FieldMetadata(reference: 'ref', type: 'string'))->hasSteps());
-        self::assertTrue((new FieldMetadata(reference: 'ref', type: 'string', steps: [$step]))->hasSteps());
+        self::assertSame([], (new FieldMetadata(reference: 'ref'))->steps);
+        self::assertFalse((new FieldMetadata(reference: 'ref'))->hasSteps());
+        self::assertTrue((new FieldMetadata(reference: 'ref', steps: [$step]))->hasSteps());
         self::assertSame(['characters' => ' '], $step->options);
     }
 
     public function testGetOptionReturnsDefaultWhenMissing(): void
     {
-        $field = new FieldMetadata(reference: 'ref', type: 'string');
+        $field = new FieldMetadata(reference: 'ref');
 
-        self::assertNull($field->getOption('missing'));
-        self::assertSame('fallback', $field->getOption('missing', 'fallback'));
+        self::assertNull($field->getMetadata('missing'));
+        self::assertSame('fallback', $field->getMetadata('missing', 'fallback'));
     }
 
     public function testGetOptionReturnsTheStoredValue(): void
     {
-        $field = new FieldMetadata(reference: 'ref', type: 'string', options: ['format' => 'Y-m-d']);
+        $field = new FieldMetadata(reference: 'ref', metadata: ['format' => 'Y-m-d']);
 
-        self::assertSame('Y-m-d', $field->getOption('format'));
+        self::assertSame('Y-m-d', $field->getMetadata('format'));
     }
 }

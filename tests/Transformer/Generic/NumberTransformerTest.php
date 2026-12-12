@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\InvalidFieldValueException;
 use Ang3\Component\ETL\Exception\ValidationEtlException;
 use Ang3\Component\ETL\Transformer\Generic\NumberTransformer;
@@ -121,14 +121,13 @@ final class NumberTransformerTest extends TestCase
 
         self::assertSame([
             'field' => 'field',
-            'type' => 'mixed',
             'value' => '1,5',
             'transformer' => 'number',
             'expected' => 'a number with "." as decimal separator',
         ], $exception->errorParameters());
     }
 
-    protected function makeTransformer(): NamedFieldTransformerInterface
+    protected function makeTransformer(): FieldTransformerInterface
     {
         return new NumberTransformer();
     }

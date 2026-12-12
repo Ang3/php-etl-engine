@@ -12,25 +12,27 @@ namespace Ang3\Component\ETL\Exception;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
+/**
+ * Thrown when a required field finds none of its source columns in the input row.
+ */
 final class MissingRequiredFieldValueException extends ValidationEtlException
 {
+    /**
+     * @param array<string, scalar|null> $appCodeParameters
+     */
     public function __construct(
         private readonly FieldMetadata $field,
         private readonly ?string $sourceKey = null,
+        ?string $message = null,
         ?string $appCode = null,
         array $appCodeParameters = [],
-        ?string $message = null,
         ?\Throwable $previous = null,
     ) {
         parent::__construct(
-            message: $message ?? sprintf(
-                'Missing required value for field "%s".',
-                $field->reference,
-            ),
+            message: $message ?? sprintf('Missing required value for field "%s".', $field->reference),
             errorCode: EtlErrorCode::MissingRequiredField,
             errorParameters: [
                 'field' => $field->reference,
-                'type' => $field->type,
                 'source' => $sourceKey,
             ],
             appCode: $appCode,

@@ -25,35 +25,38 @@ use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Error\EtlError;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
+use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Result\EtlReport;
 use Ang3\Component\ETL\Result\ProcessedRow;
 
+/**
+ * Validates the configuration, then processes the rows one at a time and hands each of them to the writer.
+ *
+ * Rows are streamed: none is kept once written, so the memory used does not grow with the number of rows.
+ * Use PipelineBuilder to create a pipeline with sensible defaults.
+ */
 readonly class DefaultPipeline implements PipelineInterface
 {
     /**
-     * Context option controlling whether a writer failure aborts the whole pipeline.
-     *
-     * @see ContextInterface::getOption()
+     * @param bool $stopOnWriteError whether a writer failure aborts the run (by default it is reported and the run goes on)
      */
-    public const OPTION_STRICT_WRITE_ERRORS = 'strict_write_errors';
-
     public function __construct(
-        private ContextFactoryInterface $contextFactory,
+        private ConfigurationValidatorInterface $configurationValidator,
         private FieldProcessorInterface $fieldProcessor,
-        private OutputRowFactoryInterface $outputRowFactory,
         private WriterInterface $writer,
+        private ContextFactoryInterface $contextFactory,
+        private OutputRowFactoryInterface $outputRowFactory,
         private ErrorFactoryInterface $errorFactory,
-        private bool $strict = false,
-        private ?ConfigurationValidatorInterface $configurationValidator = null,
+        private bool $stopOnWriteError = false,
     ) {
     }
 
-    public function process(DatasetInterface $dataset): EtlReport
+    public function process(DatasetInterface $dataset, array $options = []): EtlReport
     {
         $report = new EtlReport();
 
         try {
-            $this->doProcess($dataset, $report);
+            $this->doProcess($dataset, $options, $report);
         } catch (\Throwable $e) {
             $report->markFatal(new EtlError(
                 errorCode: EtlErrorCode::UnexpectedError,
@@ -69,24 +72,22 @@ readonly class DefaultPipeline implements PipelineInterface
     }
 
     /**
-     * @internal
+     * @param array<string, mixed> $options
      */
-    private function doProcess(DatasetInterface $dataset, EtlReport $report): void
+    private function doProcess(DatasetInterface $dataset, array $options, EtlReport $report): void
     {
-        if (!$this->validateConfiguration($dataset, $report)) {
+        $definition = Definition::fromDataset($dataset);
+
+        if (!$this->validateConfiguration($definition, $report)) {
             return;
         }
-
-        $fields = $dataset->getFields();
 
         foreach ($dataset->getRows() as $row) {
             $report->incrementProcessedRows();
 
-            $record = $this->outputRowFactory->create();
-            $context = $this->contextFactory->create($dataset, $row, $record);
-            $context->setOption(self::OPTION_STRICT_WRITE_ERRORS, $this->strict);
-
-            $rowErrors = $this->processFields($fields, $context, $report);
+            $output = $this->outputRowFactory->create();
+            $context = $this->contextFactory->create($dataset, $row, $output, $options);
+            $rowErrors = $this->processFields($definition->fields, $context, $report);
             $status = [] === $rowErrors ? RowStatus::Valid : RowStatus::Invalid;
 
             if (RowStatus::Valid === $status) {
@@ -97,7 +98,7 @@ readonly class DefaultPipeline implements PipelineInterface
 
             $processedRow = new ProcessedRow(
                 input: $row,
-                output: $record,
+                output: $output,
                 status: $status,
                 rowIndex: $context->rowIndex(),
                 sourceLineNumber: $context->sourceLineNumber(),
@@ -110,7 +111,7 @@ readonly class DefaultPipeline implements PipelineInterface
             } catch (\Throwable $e) {
                 $error = $this->errorFactory->create($e, ErrorStage::Writing, $context);
 
-                if ($context->getOption(self::OPTION_STRICT_WRITE_ERRORS, $this->strict)) {
+                if ($this->stopOnWriteError) {
                     $report->markFatal($error);
 
                     return;
@@ -123,18 +124,10 @@ readonly class DefaultPipeline implements PipelineInterface
 
     /**
      * Validates the definition before the first row: an invalid configuration is fatal and no row is processed.
-     *
-     * @return bool whether the pipeline can go on
-     *
-     * @internal
      */
-    private function validateConfiguration(DatasetInterface $dataset, EtlReport $report): bool
+    private function validateConfiguration(Definition $definition, EtlReport $report): bool
     {
-        if (null === $this->configurationValidator) {
-            return true;
-        }
-
-        $violations = $this->configurationValidator->validate(Definition::fromDataset($dataset));
+        $violations = $this->configurationValidator->validate($definition);
 
         if ([] === $violations) {
             return true;
@@ -157,11 +150,9 @@ readonly class DefaultPipeline implements PipelineInterface
     /**
      * Processes every field of a row, collecting one error per failing field instead of failing fast.
      *
-     * @param array<\Ang3\Component\ETL\Metadata\FieldMetadata> $fields
+     * @param list<FieldMetadata> $fields
      *
      * @return list<EtlError>
-     *
-     * @internal
      */
     private function processFields(array $fields, ContextInterface $context, EtlReport $report): array
     {

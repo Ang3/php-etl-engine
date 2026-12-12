@@ -20,7 +20,7 @@ final class FieldProcessingExceptionTest extends TestCase
 {
     public function testDefaultMessageAndParameters(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $previous = new \RuntimeException('inner boom');
 
         $exception = new FieldProcessingException($field, ErrorStage::FieldTransformation, 'raw', $previous);
@@ -34,8 +34,9 @@ final class FieldProcessingExceptionTest extends TestCase
         self::assertSame($previous, $exception->getPrevious());
         self::assertSame([
             'field' => 'amount',
-            'type' => 'float',
             'stage' => 'field_transformation',
+            'step' => null,
+            'transformer' => null,
             'raw_value' => 'raw',
             'previous_exception' => \RuntimeException::class,
             'previous_message' => 'inner boom',
@@ -44,15 +45,15 @@ final class FieldProcessingExceptionTest extends TestCase
 
     public function testCustomMessageOverridesTheDefault(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
-        $exception = new FieldProcessingException($field, ErrorStage::FieldResolution, null, new \RuntimeException(), 'custom message');
+        $field = new FieldMetadata(reference: 'amount');
+        $exception = new FieldProcessingException($field, ErrorStage::FieldResolution, null, new \RuntimeException(), message: 'custom message');
 
         self::assertSame('custom message', $exception->getMessage());
     }
 
     public function testRawValueIsStringifiedWhenScalar(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'int');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new FieldProcessingException($field, ErrorStage::FieldResolution, 42, new \RuntimeException());
 
         self::assertSame('42', $exception->errorParameters()['raw_value']);
@@ -60,7 +61,7 @@ final class FieldProcessingExceptionTest extends TestCase
 
     public function testRawValueFallsBackToItsTypeWhenNotScalar(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'array');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new FieldProcessingException($field, ErrorStage::FieldResolution, new \stdClass(), new \RuntimeException());
 
         self::assertSame('stdClass', $exception->errorParameters()['raw_value']);
@@ -68,7 +69,7 @@ final class FieldProcessingExceptionTest extends TestCase
 
     public function testRawValueIsNullWhenTheRawValueIsNull(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'string');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new FieldProcessingException($field, ErrorStage::FieldResolution, null, new \RuntimeException());
 
         self::assertNull($exception->errorParameters()['raw_value']);

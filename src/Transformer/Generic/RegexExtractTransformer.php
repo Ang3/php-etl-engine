@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -23,7 +23,7 @@ use Ang3\Component\ETL\Options\OptionType;
  * "group" is the index or the name of the capturing group to return (0: the whole match). "on_no_match" decides what
  * happens when the pattern does not match: "error", "null" or "pass" (unchanged). Null is returned unchanged.
  */
-final class RegexExtractTransformer implements NamedFieldTransformerInterface
+final class RegexExtractTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

@@ -9,25 +9,24 @@
 
 namespace Ang3\Component\ETL\Metadata;
 
-class FieldMetadata
+/**
+ * Declarative description of one field: where its value comes from, how it is transformed and where it goes.
+ */
+final readonly class FieldMetadata
 {
     /**
-     * @param array<string, mixed>    $options
-     * @param list<ComponentMetadata> $steps   ordered named transformations applied to the resolved value
+     * @param FieldSourceMetadata|null $source   input column(s) to read; when null, the input column named like the reference is read
+     * @param FieldTargetMetadata|null $target   output destination; a field without target is virtual (an intermediate value)
+     * @param list<ComponentMetadata>  $steps    ordered named transformations applied to the resolved value
+     * @param array<string, mixed>     $metadata free-form information for consumers (label, help, rendering hints...)
      */
     public function __construct(
         public string $reference,
-        public string $type,
-        public ?FieldTargetMetadata $target = null,
         public ?FieldSourceMetadata $source = null,
-        public array $options = [],
+        public ?FieldTargetMetadata $target = null,
         public array $steps = [],
+        public array $metadata = [],
     ) {
-    }
-
-    public function hasSteps(): bool
-    {
-        return [] !== $this->steps;
     }
 
     public function isVirtual(): bool
@@ -40,8 +39,13 @@ class FieldMetadata
         return null !== $this->target;
     }
 
-    public function getOption(string $key, mixed $default = null): mixed
+    public function hasSteps(): bool
     {
-        return $this->options[$key] ?? $default;
+        return [] !== $this->steps;
+    }
+
+    public function getMetadata(string $key, mixed $default = null): mixed
+    {
+        return \array_key_exists($key, $this->metadata) ? $this->metadata[$key] : $default;
     }
 }

@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Transformer\Generic\BooleanTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +54,7 @@ final class BooleanTransformerTest extends TestCase
         self::assertSame(EtlErrorCode::InvalidBoolean, $this->transformError('OUI', ['true_values' => ['oui'], 'case_sensitive' => true])->errorCode());
     }
 
-    protected function makeTransformer(): NamedFieldTransformerInterface
+    protected function makeTransformer(): FieldTransformerInterface
     {
         return new BooleanTransformer();
     }

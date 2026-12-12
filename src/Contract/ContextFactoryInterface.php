@@ -11,9 +11,13 @@ namespace Ang3\Component\ETL\Contract;
 
 interface ContextFactoryInterface
 {
+    /**
+     * @param array<string, mixed> $options options of the run
+     */
     public function create(
         DatasetInterface $dataset,
         RowInterface $input,
         MutableRowInterface $output,
+        array $options = [],
     ): ContextInterface;
 }

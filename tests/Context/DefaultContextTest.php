@@ -133,10 +133,11 @@ final class DefaultContextTest extends TestCase
         self::assertNull($context->getOption('opt'));
         self::assertSame('fallback', $context->getOption('opt', 'fallback'));
 
-        $context->setOption('opt', true);
+        $context = new DefaultContext($this->createStub(DatasetInterface::class), new RowMetadata(), new RowMetadata(), ['opt' => true]);
 
         self::assertTrue($context->hasOption('opt'));
         self::assertTrue($context->getOption('opt'));
+        self::assertSame(['opt' => true], $context->options());
     }
 
     public function testGetRequiredReturnsTheValueWhenPresent(): void

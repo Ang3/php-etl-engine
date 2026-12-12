@@ -16,9 +16,9 @@ final class FieldTargetMetadataTest extends TestCase
 {
     public function testExposesSubjectAndField(): void
     {
-        $target = new FieldTargetMetadata('Invoice', 'total');
+        $target = new FieldTargetMetadata('Order', 'total');
 
-        self::assertSame('Invoice', $target->subject);
+        self::assertSame('Order', $target->subject);
         self::assertSame('total', $target->field);
     }
 }

@@ -15,7 +15,7 @@ use Ang3\Component\ETL\Contract\Enum\ErrorType;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Exception\FieldProcessingException;
 use Ang3\Component\ETL\Exception\InvalidFieldValueException;
-use Ang3\Component\ETL\Exception\MissingTransformerException;
+use Ang3\Component\ETL\Exception\UnknownComponentException;
 use Ang3\Component\ETL\Factory\DefaultErrorFactory;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use PHPUnit\Framework\TestCase;
@@ -49,30 +49,30 @@ final class DefaultErrorFactoryTest extends TestCase
 
     public function testValidationExceptionIsClassifiedAsValidation(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new InvalidFieldValueException($field, 'nan');
 
         $error = $this->factory->create($exception, ErrorStage::FieldProcessing, $this->contextAt(null, null));
 
         self::assertSame(ErrorType::Validation, $error->type);
         self::assertSame(EtlErrorCode::InvalidFieldValue, $error->errorCode);
-        self::assertSame(['field' => 'amount', 'type' => 'float', 'value' => 'nan'], $error->errorParameters);
+        self::assertSame(['field' => 'amount', 'value' => 'nan'], $error->errorParameters);
     }
 
     public function testTechnicalExceptionIsClassifiedAsTechnical(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
-        $exception = new MissingTransformerException($field);
+        $field = new FieldMetadata(reference: 'amount');
+        $exception = new UnknownComponentException('number', 'transformer');
 
         $error = $this->factory->create($exception, ErrorStage::FieldProcessing, $this->contextAt(null, null));
 
         self::assertSame(ErrorType::Technical, $error->type);
-        self::assertSame(EtlErrorCode::MissingTransformer, $error->errorCode);
+        self::assertSame(EtlErrorCode::UnknownComponent, $error->errorCode);
     }
 
     public function testStagedExceptionOverridesTheGivenFallbackStage(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new FieldProcessingException($field, ErrorStage::FieldResolution, 'raw', new \RuntimeException('inner'));
 
         $error = $this->factory->create($exception, ErrorStage::Writing, $this->contextAt(null, null));
@@ -82,8 +82,8 @@ final class DefaultErrorFactoryTest extends TestCase
 
     public function testNonStagedExceptionFallsBackToTheGivenStage(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
-        $exception = new MissingTransformerException($field);
+        $field = new FieldMetadata(reference: 'amount');
+        $exception = new UnknownComponentException('number', 'transformer');
 
         $error = $this->factory->create($exception, ErrorStage::Writing, $this->contextAt(null, null));
 
@@ -92,20 +92,20 @@ final class DefaultErrorFactoryTest extends TestCase
 
     public function testFindsTheEtlExceptionThroughThePreviousChain(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
-        $inner = new MissingTransformerException($field);
+        $field = new FieldMetadata(reference: 'amount');
+        $inner = new UnknownComponentException('number', 'transformer');
         $outer = new \RuntimeException('outer', previous: $inner);
 
         $error = $this->factory->create($outer, ErrorStage::FieldProcessing, $this->contextAt(null, null));
 
-        self::assertSame(EtlErrorCode::MissingTransformer, $error->errorCode);
+        self::assertSame(EtlErrorCode::UnknownComponent, $error->errorCode);
         self::assertSame(ErrorType::Technical, $error->type);
         self::assertSame('outer', $error->message);
     }
 
     public function testFieldAndRawValueArePassedThrough(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new \RuntimeException('boom');
 
         $error = $this->factory->create($exception, ErrorStage::FieldProcessing, $this->contextAt(null, null), $field, 'raw-value');

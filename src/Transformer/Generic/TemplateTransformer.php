@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\UnsupportedFieldValueException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
@@ -19,14 +19,14 @@ use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
 
 /**
- * Builds a text value from other values of the row, e.g. "{last_name} {first_name}" or "Invoice {reference}".
+ * Builds a text value from other values of the row, e.g. "{last_name} {first_name}" or "Order {reference}".
  *
  * A placeholder names any key of the context (an already processed field, else a raw input column) and may contain
  * spaces or accents; "{@value}" is the value received by this step. Use "{{" and "}}" for literal braces.
  * "missing" decides what happens to a placeholder whose value is null or absent: "empty" (empty string), "keep"
  * (placeholder left as is) or "error". Dates are formatted with "date_format".
  */
-final class TemplateTransformer implements NamedFieldTransformerInterface
+final class TemplateTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

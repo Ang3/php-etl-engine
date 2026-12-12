@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Transformer\Generic\DateTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -148,7 +148,7 @@ final class DateTransformerTest extends TestCase
         }
     }
 
-    protected function makeTransformer(): NamedFieldTransformerInterface
+    protected function makeTransformer(): FieldTransformerInterface
     {
         return new DateTransformer();
     }

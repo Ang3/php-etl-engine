@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -22,7 +22,7 @@ use Ang3\Component\ETL\Options\OptionType;
  * Modes: "upper", "lower", "title" (first letter of each word, words being separated by the title delimiters),
  * "sentence" (lower-cased, then first letter upper-cased) and "capitalize" (first letter upper-cased, the rest unchanged).
  */
-final class CaseTransformer implements NamedFieldTransformerInterface
+final class CaseTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

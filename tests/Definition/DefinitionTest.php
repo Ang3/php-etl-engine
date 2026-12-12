@@ -18,7 +18,7 @@ final class DefinitionTest extends TestCase
 {
     public function testBuiltFromTheFieldsOfADataset(): void
     {
-        $fields = [new FieldMetadata('a', 'string'), new FieldMetadata('b', 'string')];
+        $fields = [new FieldMetadata('a'), new FieldMetadata('b')];
 
         self::assertSame($fields, Definition::fromDataset(new ArrayDataset($fields, []))->fields);
     }

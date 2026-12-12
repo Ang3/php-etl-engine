@@ -12,26 +12,32 @@ namespace Ang3\Component\ETL\Tests\Fixtures;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Options\OptionsSchema;
 
 final class CallableFieldTransformer implements FieldTransformerInterface
 {
     /**
-     * @param \Closure(mixed, FieldMetadata, ContextInterface): mixed $transform
-     * @param (\Closure(FieldMetadata): bool)|null                    $supports
+     * @param \Closure(mixed, array<string, mixed>, FieldMetadata, ContextInterface): mixed $transform
      */
     public function __construct(
+        private readonly string $name,
         private readonly \Closure $transform,
-        private readonly ?\Closure $supports = null,
+        private readonly OptionsSchema $optionsSchema = new OptionsSchema(),
     ) {
     }
 
-    public function supports(FieldMetadata $field): bool
+    public function name(): string
     {
-        return null === $this->supports || ($this->supports)($field);
+        return $this->name;
     }
 
-    public function transform(mixed $value, FieldMetadata $field, ContextInterface $context): mixed
+    public function optionsSchema(): OptionsSchema
     {
-        return ($this->transform)($value, $field, $context);
+        return $this->optionsSchema;
+    }
+
+    public function transform(mixed $value, array $options, FieldMetadata $field, ContextInterface $context): mixed
+    {
+        return ($this->transform)($value, $options, $field, $context);
     }
 }

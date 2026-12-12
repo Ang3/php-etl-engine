@@ -12,15 +12,22 @@ namespace Ang3\Component\ETL\Exception;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
+/**
+ * Thrown when the value of a field has a type a transformer cannot handle (e.g. an array where a string is expected).
+ */
 final class UnsupportedFieldValueException extends ValidationEtlException
 {
+    /**
+     * @param string                     $expected          human-readable description of the expected value (e.g. "a scalar value")
+     * @param array<string, scalar|null> $appCodeParameters
+     */
     public function __construct(
         private readonly FieldMetadata $field,
         private readonly mixed $value,
         private readonly string $expected,
+        ?string $message = null,
         ?string $appCode = null,
         array $appCodeParameters = [],
-        ?string $message = null,
         ?\Throwable $previous = null,
     ) {
         parent::__construct(
@@ -33,7 +40,6 @@ final class UnsupportedFieldValueException extends ValidationEtlException
             errorCode: EtlErrorCode::UnsupportedFieldValue,
             errorParameters: [
                 'field' => $field->reference,
-                'type' => $field->type,
                 'expected' => $expected,
                 'actual' => get_debug_type($value),
             ],

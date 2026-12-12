@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -23,7 +23,7 @@ use Ang3\Component\ETL\Options\OptionType;
  * "empty" decides what an empty value (null, blank string) becomes: "null", "false" or "error". "unknown" decides what
  * a value that is neither true nor false becomes: "error", "null" or "false". Booleans are returned unchanged.
  */
-final class BooleanTransformer implements NamedFieldTransformerInterface
+final class BooleanTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

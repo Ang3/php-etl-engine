@@ -10,7 +10,7 @@
 namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
@@ -18,7 +18,7 @@ use Ang3\Component\ETL\Options\OptionsSchema;
 /**
  * Always returns the same value, whatever the input (e.g. a value missing from the source).
  */
-final class ConstantTransformer implements NamedFieldTransformerInterface
+final class ConstantTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 

@@ -27,7 +27,7 @@ final class EtlErrorTest extends TestCase
 
     public function testFieldReferenceReturnsTheFieldReference(): void
     {
-        $error = $this->makeError(ErrorType::Technical, field: new FieldMetadata(reference: 'amount', type: 'float'));
+        $error = $this->makeError(ErrorType::Technical, field: new FieldMetadata(reference: 'amount'));
 
         self::assertSame('amount', $error->fieldReference());
     }

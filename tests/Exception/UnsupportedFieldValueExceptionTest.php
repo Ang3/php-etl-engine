@@ -18,7 +18,7 @@ final class UnsupportedFieldValueExceptionTest extends TestCase
 {
     public function testDefaults(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new UnsupportedFieldValueException($field, 'not-a-number', 'numeric string');
 
         self::assertSame(
@@ -31,7 +31,6 @@ final class UnsupportedFieldValueExceptionTest extends TestCase
         self::assertSame('numeric string', $exception->expected());
         self::assertSame([
             'field' => 'amount',
-            'type' => 'float',
             'expected' => 'numeric string',
             'actual' => 'string',
         ], $exception->errorParameters());

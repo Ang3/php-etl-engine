@@ -13,14 +13,20 @@ use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\PipelineInterface;
 use Ang3\Component\ETL\Result\EtlReport;
 
+/**
+ * Entry point of the library: runs a pipeline over a dataset.
+ */
 readonly class Engine
 {
     public function __construct(private PipelineInterface $pipeline)
     {
     }
 
-    public function process(DatasetInterface $dataset): EtlReport
+    /**
+     * @param array<string, mixed> $options options of the run, exposed to every component through the context
+     */
+    public function process(DatasetInterface $dataset, array $options = []): EtlReport
     {
-        return $this->pipeline->process($dataset);
+        return $this->pipeline->process($dataset, $options);
     }
 }

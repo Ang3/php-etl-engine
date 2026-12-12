@@ -1,0 +1,209 @@
+# Generic transformers reference
+
+> 🇫🇷 [Version française](../fr/transformers.md) · [← Cookbook](index.md)
+
+The library ships generic, dependency-free transformers. `PipelineBuilder` registers them by default; outside the builder,
+use `GenericTransformers::registry()` or `GenericTransformers::all()`.
+
+Unless stated otherwise, **a null value is returned unchanged**, and errors are validation errors carrying a specific
+code and structured parameters (`transformer`, `value`, `expected`...).
+
+| Name                              | Purpose                                         |
+|-----------------------------------|-------------------------------------------------|
+| [`clean`](#clean)                 | Clean a text value                              |
+| [`case`](#case)                   | Change the case                                 |
+| [`default`](#default)             | Replace a missing value                         |
+| [`constant`](#constant)           | Fixed value                                     |
+| [`map`](#map)                     | Correspondence table                            |
+| [`regex_extract`](#regex_extract) | Extract a part with a regular expression        |
+| [`regex_replace`](#regex_replace) | Replace with a regular expression               |
+| [`number`](#number)               | Parse a number (exact, any notation)            |
+| [`boolean`](#boolean)             | Parse a boolean                                 |
+| [`date`](#date)                   | Parse a date, a date-time or a time             |
+| [`template`](#template)           | Build a text from other values                  |
+
+---
+
+## clean
+
+Converts scalars and `Stringable` objects to strings, then cleans them.
+
+| Option                       | Type         | Default            | Description                                                              |
+|------------------------------|--------------|--------------------|--------------------------------------------------------------------------|
+| `trim`                       | bool         | `true`             | Trim the value.                                                          |
+| `characters`                 | string       | `" \t\n\r\0\x0B"`  | Characters trimmed.                                                      |
+| `unicode_spaces`             | bool         | `true`             | Replace Unicode spaces (no-break, narrow, thin, BOM...) by regular ones. |
+| `remove_control_characters`  | bool         | `false`            | Remove control characters (tabs and line breaks are kept).               |
+| `remove_line_breaks`         | bool         | `false`            | Replace line breaks by spaces.                                           |
+| `collapse_whitespace`        | bool         | `false`            | Replace any sequence of whitespace by one space.                         |
+| `null_values`                | list<string> | `[]`               | Values meaning "no value" (e.g. `["N/A", "NULL", "-"]`), returned as null. |
+| `null_values_case_sensitive` | bool         | `false`            | Case-sensitive comparison of the null values.                            |
+| `empty_to_null`              | bool         | `true`             | Return null for an empty result.                                         |
+
+Errors: `unsupported_field_value` for arrays and objects.
+
+## case
+
+| Option             | Type   | Default         | Description                                                                         |
+|--------------------|--------|-----------------|-------------------------------------------------------------------------------------|
+| `mode`             | string | *required*      | `upper`, `lower`, `title`, `sentence` (lower-cased, first letter upper-cased) or `capitalize` (first letter only). |
+| `title_delimiters` | string | `" \t-'’"`      | Characters after which a letter is upper-cased in `title` mode.                     |
+
+`"JEAN-PIERRE d'ORMESSON"` in `title` mode gives `"Jean-Pierre D'Ormesson"`. Multibyte-aware when `ext-mbstring` is loaded.
+
+## default
+
+| Option  | Type   | Default    | Description                                                                         |
+|---------|--------|------------|-------------------------------------------------------------------------------------|
+| `value` | mixed  | *required* | Value returned when the input is missing.                                           |
+| `when`  | string | `empty`    | `null` (null only), `empty` (null, `""` or `[]`) or `blank` (empty or whitespace only). |
+
+## constant
+
+| Option  | Type  | Default    | Description                            |
+|---------|-------|------------|----------------------------------------|
+| `value` | mixed | *required* | Value always returned, whatever the input. |
+
+Typical use: a value missing from the source (a currency, a payment method...).
+
+## map
+
+| Option           | Type   | Default    | Description                                                                 |
+|------------------|--------|------------|-----------------------------------------------------------------------------|
+| `map`            | map    | *required* | Correspondence table, source value → target value.                          |
+| `unknown`        | string | `error`    | Value missing from the table: `error`, `pass` (unchanged), `default` or `null`. |
+| `default`        | mixed  | `null`     | Value returned when `unknown` is `default`.                                 |
+| `case_sensitive` | bool   | `false`    | Case-sensitive comparison.                                                  |
+| `trim`           | bool   | `true`     | Trim the values before comparing.                                           |
+
+Keys are compared as strings. Errors: `unmapped_value`.
+
+## regex_extract
+
+| Option          | Type       | Default    | Description                                                         |
+|-----------------|------------|------------|---------------------------------------------------------------------|
+| `pattern`       | string     | *required* | Regular expression, validated before processing.                    |
+| `group`         | int/string | `0`        | Index or name of the capturing group (0: whole match).              |
+| `on_no_match`   | string     | `error`    | `error`, `null` or `pass` (unchanged).                              |
+| `trim`          | bool       | `true`     | Trim the extracted value.                                           |
+| `empty_to_null` | bool       | `true`     | Return null for an empty extraction.                                |
+
+```php
+// "75001 PARIS" → "75001"
+new ComponentMetadata('regex_extract', ['pattern' => '/^\s*(\d{5})/', 'group' => 1]),
+```
+
+Errors: `pattern_mismatch`.
+
+## regex_replace
+
+| Option        | Type   | Default    | Description                                            |
+|---------------|--------|------------|--------------------------------------------------------|
+| `pattern`     | string | *required* | Regular expression, validated before processing.       |
+| `replacement` | string | `""`       | Replacement, may use `$1`, `${name}`...                |
+| `limit`       | int    | `-1`       | Maximum number of replacements (-1: no limit).         |
+
+## number
+
+Parses a number written in any common notation. **Computations are made on the digits, never through floats**:
+`"19,99"` with 2 minor units always gives `1999`.
+
+| Option                   | Type         | Default | Description                                                                                       |
+|--------------------------|--------------|---------|---------------------------------------------------------------------------------------------------|
+| `decimal_separator`      | string       | `.`     | `.`, `,` or `auto` (see below).                                                                   |
+| `thousands_separators`   | list<string> | `[]`    | Characters removed from the number, e.g. `[","]` or `["'"]`.                                       |
+| `strip_whitespace`       | bool         | `true`  | Remove every space, Unicode ones included (`"1 234"`).                                            |
+| `strip_currency_symbols` | bool         | `true`  | Remove €, $, £, ¥...                                                                             |
+| `strip_characters`       | list<string> | `[]`    | Other characters to remove, e.g. `["%"]`.                                                         |
+| `allow_leading_plus`     | bool         | `true`  | Accept `+12`.                                                                                     |
+| `allow_trailing_minus`   | bool         | `true`  | Accept `12-` (negative).                                                                          |
+| `allow_parentheses`      | bool         | `true`  | Accept `(12)` (negative, accounting notation).                                                    |
+| `allow_negative`         | bool         | `true`  | Reject negative numbers when false.                                                               |
+| `allow_exponent`         | bool         | `false` | Accept `1.5E3`.                                                                                   |
+| `input_scale`            | int          | `0`     | Number of implied decimals of the input: with 2, `"1999"` is 19.99.                               |
+| `minor_units`            | int\|null    | `null`  | Return an integer in minor units: with 2, `"19,99"` gives `1999`.                                 |
+| `precision`              | int\|null    | `null`  | Number of decimals of the result.                                                                 |
+| `rounding`               | string       | `error` | When digits must be dropped: `error`, `half_up` (half away from zero), `half_even`, `down` (toward zero), `up` (away from zero). |
+| `output`                 | string       | `auto`  | `auto` (integer without decimals, float otherwise), `int`, `float` or `string` (exact decimal string). Ignored with `minor_units`. |
+| `min` / `max`            | number\|null | `null`  | Bounds of the parsed value (major units).                                                        |
+
+`auto` decimal separator: when both `.` and `,` are present, the last one is the decimal separator (`1.234,56`); a single
+separator occurring several times is a thousands separator (`1.234.567`), occurring once it is the decimal separator
+(`12,5` — so `1,234` reads 1.234: prefer an explicit separator when you know it).
+
+Empty values return null. Errors: `invalid_number` (with `expected`, `min`, `max` or `decimals` in the parameters).
+
+```php
+// "1 234,50 €" → 123450 (cents)
+new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+// "1999" (cents in the file) → 19.99
+new ComponentMetadata('number', ['input_scale' => 2]),
+// "2.345" → 2.35
+new ComponentMetadata('number', ['precision' => 2, 'rounding' => 'half_up']),
+```
+
+## boolean
+
+| Option           | Type         | Default                              | Description                                         |
+|------------------|--------------|--------------------------------------|-----------------------------------------------------|
+| `true_values`    | list<string> | `["1", "true", "yes", "y", "on"]`    | Values read as true.                                |
+| `false_values`   | list<string> | `["0", "false", "no", "n", "off"]`   | Values read as false.                               |
+| `case_sensitive` | bool         | `false`                              | Case-sensitive comparison.                          |
+| `empty`          | string       | `null`                               | Empty value: `null`, `false` or `error`.            |
+| `unknown`        | string       | `error`                              | Unknown value: `error`, `null` or `false`.          |
+
+Booleans are returned unchanged. Errors: `invalid_boolean`.
+
+## date
+
+Parses dates and date-times. Returns a `DateTimeImmutable` by default.
+
+| Option               | Type         | Default    | Description                                                                                         |
+|----------------------|--------------|------------|-----------------------------------------------------------------------------------------------------|
+| `formats`            | list<string> | `[]`       | PHP date formats tried in order, with or without time: `d/m/Y`, `d/m/Y H:i`, `d/m/Y H:i:s`, `Y-m-d\TH:i:sP`, `Ymd`, `d.m.y`, `j F Y`... |
+| `timezone`           | string       | `UTC`      | Timezone of the values without explicit offset.                                                     |
+| `output_timezone`    | string\|null | `null`     | Timezone the result is converted to.                                                                |
+| `time`               | string       | `keep`     | Force the time: `keep`, `start_of_day`, `end_of_day`, `noon` or `HH:MM[:SS]`.                       |
+| `strict`             | bool         | `true`     | Reject overflowing dates (`31/02/2024`, `15/13/2024`).                                              |
+| `replacements`       | map          | `{}`       | Case-insensitive replacements applied first, e.g. localized month names `{"janvier": "January"}`.   |
+| `native_fallback`    | bool         | `false`    | Finally try PHP's free-form parser (`"2024-01-15 10:00"`, `"next monday"`).                         |
+| `spreadsheet_serial` | string\|null | `null`     | Read numbers as spreadsheet serial dates: `1900` (Excel default) or `1904` (old Mac workbooks). The fraction is the time of day. |
+| `min` / `max`        | string\|null | `null`     | Bounds, any date understood by PHP (`"1900-01-01"`, `"+10 years"`).                                 |
+| `output`             | string       | `datetime` | `datetime` (`DateTimeImmutable`), `string` or `timestamp`.                                          |
+| `output_format`      | string       | ATOM       | Format of the `string` output.                                                                      |
+
+Good to know:
+
+- The parts missing from a format are **reset**: `15/01/2024` with `d/m/Y` is `2024-01-15 00:00:00`, never the current time.
+- Integers are read as strings (`20240115` with `Ymd`) unless `spreadsheet_serial` is set.
+- `DateTimeInterface` values are used as is (useful when a spreadsheet reader already returns dates).
+- `time` is applied after the conversion to `output_timezone`.
+
+Empty values return null. Errors: `invalid_date` (with the `expected` formats, `min` or `max` in the parameters).
+
+```php
+// "15/01/2024" or "15/01/2024 14:30", Paris time
+new ComponentMetadata('date', ['formats' => ['d/m/Y H:i', 'd/m/Y'], 'timezone' => 'Europe/Paris']),
+// Excel cell exported as a number: 45306.75 → 2024-01-15 18:00
+new ComponentMetadata('date', ['spreadsheet_serial' => '1900']),
+```
+
+## template
+
+Builds a text from other values of the row.
+
+| Option                | Type   | Default    | Description                                                                 |
+|-----------------------|--------|------------|-----------------------------------------------------------------------------|
+| `template`            | string | *required* | E.g. `"{last_name} {first_name}"`, `"Order {reference}"`.                 |
+| `missing`             | string | `empty`    | Null or absent placeholder value: `empty`, `keep` (placeholder left) or `error`. |
+| `date_format`         | string | `Y-m-d`    | Format of the date values.                                                  |
+| `trim`                | bool   | `true`     | Trim the result.                                                            |
+| `collapse_whitespace` | bool   | `true`     | Collapse whitespace in the result.                                          |
+| `empty_to_null`       | bool   | `true`     | Return null for an empty result.                                            |
+
+A placeholder names any context key: a field processed before (output), else a raw input column — names may contain
+spaces or accents (`{Customer number}`). `{@value}` is the value received by the step. Use `{{` and `}}` for literal braces.
+
+Errors: `missing_template_value`, `unsupported_field_value`.
+
+Next: [Custom transformers and presets](custom-transformers.md)

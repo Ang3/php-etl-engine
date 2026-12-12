@@ -13,7 +13,7 @@ use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Result\ProcessedRow;
 
-final class RecordingWriter implements WriterInterface
+class RecordingWriter implements WriterInterface
 {
     /**
      * @var list<ProcessedRow>

@@ -1,0 +1,83 @@
+# Champs, sources et cibles
+
+> 🇬🇧 [English version](../en/fields.md) · [← Cookbook](index.md)
+
+Un champ est décrit par un `FieldMetadata` :
+
+| Propriété   | Rôle                                                                                          |
+|-------------|-----------------------------------------------------------------------------------------------|
+| `reference` | Nom unique du champ, clé de la valeur dans la ligne de sortie.                                |
+| `source`    | Où lire la valeur brute (`FieldSourceMetadata`). Facultatif.                                  |
+| `target`    | Où va la valeur (`FieldTargetMetadata`). Facultatif : un champ sans cible est virtuel.        |
+| `steps`     | Transformations nommées, dans l'ordre (`ComponentMetadata`). Facultatif.                      |
+| `metadata`  | Informations libres pour votre application (libellé, aide, indications d'affichage…).         |
+
+Les champs sont traités **dans leur ordre de déclaration** : un champ peut utiliser la valeur des champs déclarés avant lui.
+
+## Sources
+
+```php
+new FieldSourceMetadata(
+    key: 'Order ID',       // colonne d'entrée
+    aliases: ['order_id'], // autres noms de colonne acceptés, essayés dans l'ordre
+    default: null,         // valeur utilisée si aucune colonne n'est trouvée
+    required: false,       // true : une colonne absente est une erreur (missing_required_field)
+);
+```
+
+Sans source, c'est la colonne qui porte le nom de la référence du champ qui est lue.
+
+## Cibles et champs virtuels
+
+`FieldTargetMetadata(subject, field)` indique à votre writer où va la valeur, par exemple `('order', 'amount')`. La
+librairie ne l'interprète pas : c'est votre writer qui le fait.
+
+Un champ **sans cible est virtuel** : il est calculé et disponible pour les champs suivants (ainsi que dans la ligne de
+sortie), mais votre writer ne devrait pas l'enregistrer. Usages typiques : un type de ligne, une valeur intermédiaire.
+
+```php
+new FieldMetadata('row_type', source: new FieldSourceMetadata('Type'), steps: [
+    new ComponentMetadata('map', ['map' => ['H' => 'header'], 'unknown' => 'default', 'default' => 'line']),
+]),
+```
+
+## Étapes
+
+Chaque étape désigne un transformer par son nom, avec des options :
+
+```php
+steps: [
+    new ComponentMetadata('clean'),
+    new ComponentMetadata('number', ['decimal_separator' => ',']),
+    new ComponentMetadata('default', ['value' => 0]),
+],
+```
+
+La sortie d'une étape est l'entrée de la suivante. Un champ sans étape garde sa valeur brute. Les options sont validées
+avant la première ligne et résolues une seule fois.
+
+## Le contexte
+
+Chaque composant reçoit le `ContextInterface` de la ligne en cours. Il donne accès à :
+
+- `input()` / `getInput()` — la ligne d'entrée brute ;
+- `output()` / `getOutput()` / `set()` — la ligne de sortie en construction ;
+- `get()` — une lecture « intelligente » : cache de la ligne, puis sortie, puis entrée (ainsi `{reference}` dans un
+  modèle lit la valeur traitée si elle existe, sinon la colonne brute) ;
+- `remember()` / `recall()` — un cache propre à la ligne, par exemple pour une recherche coûteuse partagée par plusieurs champs ;
+- `getOption()` — les [options d'exécution](getting-started.md#options-dexécution) ;
+- `rowIndex()` / `sourceLineNumber()` — la position de la ligne, pour les rapports d'erreurs ;
+- `dataset()` — le dataset traité.
+
+Un nouveau contexte est créé pour chaque ligne et abandonné une fois la ligne écrite.
+
+## Lignes et datasets
+
+- `Dataset` — dataset prêt à l'emploi. `Dataset::fromArrays($fields, $rows, $firstSourceLineNumber)` transforme des
+  tableaux simples en lignes positionnées, à la volée (un générateur reste lu en flux).
+- `IndexedRowMetadata` — ligne d'entrée immuable, avec sa position et son numéro de ligne dans la source.
+- `RowMetadata` — ligne modifiable, utilisée pour les lignes de sortie (implémente aussi `ArrayAccess`).
+- `ArrayRowIterator` — itérateur de lignes en mémoire.
+- Implémentez `DatasetInterface` pour lire votre propre source.
+
+Suite : [Référence des transformers génériques](transformers.md)

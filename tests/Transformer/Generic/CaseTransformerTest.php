@@ -9,7 +9,7 @@
 
 namespace Ang3\Component\ETL\Tests\Transformer\Generic;
 
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Transformer\Generic\CaseTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -27,8 +27,8 @@ final class CaseTransformerTest extends TestCase
         yield 'lower' => ['ÉLODIE', ['mode' => 'lower'], 'élodie'];
         yield 'title' => ["JEAN-PIERRE d'ORMESSON", ['mode' => 'title'], "Jean-Pierre D'Ormesson"];
         yield 'title with custom delimiters' => ['jean-pierre dupont', ['mode' => 'title', 'title_delimiters' => ' '], 'Jean-pierre Dupont'];
-        yield 'sentence' => ['FACTURE IMPAYÉE', ['mode' => 'sentence'], 'Facture impayée'];
-        yield 'capitalize' => ['élodie DUPONT', ['mode' => 'capitalize'], 'Élodie DUPONT'];
+        yield 'sentence' => ['ÉTÉ CHAUD', ['mode' => 'sentence'], 'Été chaud'];
+        yield 'capitalize' => ['élodie SMITH', ['mode' => 'capitalize'], 'Élodie SMITH'];
         yield 'null' => [null, ['mode' => 'upper'], null];
     }
 
@@ -41,7 +41,7 @@ final class CaseTransformerTest extends TestCase
         self::assertSame($expected, $this->transform($value, $options));
     }
 
-    protected function makeTransformer(): NamedFieldTransformerInterface
+    protected function makeTransformer(): FieldTransformerInterface
     {
         return new CaseTransformer();
     }

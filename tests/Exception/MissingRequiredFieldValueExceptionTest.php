@@ -18,19 +18,19 @@ final class MissingRequiredFieldValueExceptionTest extends TestCase
 {
     public function testDefaults(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new MissingRequiredFieldValueException($field, 'Amount');
 
         self::assertSame('Missing required value for field "amount".', $exception->getMessage());
         self::assertSame(EtlErrorCode::MissingRequiredField, $exception->errorCode());
         self::assertSame($field, $exception->field());
         self::assertSame('Amount', $exception->sourceKey());
-        self::assertSame(['field' => 'amount', 'type' => 'float', 'source' => 'Amount'], $exception->errorParameters());
+        self::assertSame(['field' => 'amount', 'source' => 'Amount'], $exception->errorParameters());
     }
 
     public function testSourceKeyDefaultsToNull(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $exception = new MissingRequiredFieldValueException($field);
 
         self::assertNull($exception->sourceKey());

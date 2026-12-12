@@ -1,0 +1,83 @@
+# Fields, sources and targets
+
+> 🇫🇷 [Version française](../fr/fields.md) · [← Cookbook](index.md)
+
+A field is described by a `FieldMetadata`:
+
+| Property    | Role                                                                                       |
+|-------------|--------------------------------------------------------------------------------------------|
+| `reference` | Unique name of the field, key of the value in the output row.                              |
+| `source`    | Where the raw value is read (`FieldSourceMetadata`). Optional.                             |
+| `target`    | Where the value goes (`FieldTargetMetadata`). Optional: a field without target is virtual. |
+| `steps`     | Ordered named transformations (`ComponentMetadata`). Optional.                             |
+| `metadata`  | Free-form information for your application (label, help, UI hints...).                     |
+
+Fields are processed **in their declaration order**: a field can use the value of the fields declared before it.
+
+## Sources
+
+```php
+new FieldSourceMetadata(
+    key: 'Order ID',       // input column
+    aliases: ['order_id'], // other accepted column names, tried in order
+    default: null,         // value used when no column is found
+    required: false,       // true: a missing column is an error (missing_required_field)
+);
+```
+
+Without source, the column named like the field reference is read.
+
+## Targets and virtual fields
+
+`FieldTargetMetadata(subject, field)` tells your writer where the value goes, e.g. `('order', 'amount')`. The library
+does not interpret it: your writer does.
+
+A field **without target is virtual**: it is computed and available to the next fields (and in the output row), but your
+writer should not store it. Typical uses: a row type, an intermediate value.
+
+```php
+new FieldMetadata('row_type', source: new FieldSourceMetadata('Type'), steps: [
+    new ComponentMetadata('map', ['map' => ['H' => 'header'], 'unknown' => 'default', 'default' => 'line']),
+]),
+```
+
+## Steps
+
+Each step references a transformer by name, with options:
+
+```php
+steps: [
+    new ComponentMetadata('clean'),
+    new ComponentMetadata('number', ['decimal_separator' => ',']),
+    new ComponentMetadata('default', ['value' => 0]),
+],
+```
+
+The output of a step is the input of the next one. A field without steps keeps its raw value. Options are validated
+before the first row and resolved once.
+
+## The context
+
+Every component receives the `ContextInterface` of the current row. It gives access to:
+
+- `input()` / `getInput()` — the raw input row;
+- `output()` / `getOutput()` / `set()` — the output row being built;
+- `get()` — a smart getter: per-row cache, then output, then input (so `{reference}` in a template reads the processed
+  value when it exists, the raw column otherwise);
+- `remember()` / `recall()` — a per-row cache, e.g. for an expensive lookup shared by several fields;
+- `getOption()` — the [run options](getting-started.md#run-options);
+- `rowIndex()` / `sourceLineNumber()` — the position of the row, for error reports;
+- `dataset()` — the dataset being processed.
+
+A new context is created for each row and dropped once the row is written.
+
+## Rows and datasets
+
+- `Dataset` — ready-to-use dataset. `Dataset::fromArrays($fields, $rows, $firstSourceLineNumber)` wraps plain arrays
+  into positioned rows, lazily (a generator stays streamed).
+- `IndexedRowMetadata` — immutable input row with its index and source line number.
+- `RowMetadata` — mutable row, used for output rows (also `ArrayAccess`).
+- `ArrayRowIterator` — in-memory row iterator.
+- Implement `DatasetInterface` to read your own source.
+
+Next: [Generic transformers reference](transformers.md)

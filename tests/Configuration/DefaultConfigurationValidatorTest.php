@@ -19,7 +19,7 @@ use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
-use Ang3\Component\ETL\Tests\Fixtures\CallableNamedFieldTransformer;
+use Ang3\Component\ETL\Tests\Fixtures\CallableFieldTransformer;
 use PHPUnit\Framework\TestCase;
 
 final class DefaultConfigurationValidatorTest extends TestCase
@@ -27,8 +27,8 @@ final class DefaultConfigurationValidatorTest extends TestCase
     public function testValidDefinitionHasNoViolation(): void
     {
         $definition = new Definition([
-            new FieldMetadata('reference', 'string', steps: [new ComponentMetadata('number', ['decimal_separator' => ','])]),
-            new FieldMetadata('amount', 'string'),
+            new FieldMetadata('reference', steps: [new ComponentMetadata('number', ['decimal_separator' => ','])]),
+            new FieldMetadata('amount'),
         ]);
 
         self::assertSame([], $this->makeValidator()->validate($definition));
@@ -37,9 +37,9 @@ final class DefaultConfigurationValidatorTest extends TestCase
     public function testEveryViolationIsReportedWithItsFullPath(): void
     {
         $definition = new Definition([
-            new FieldMetadata('reference', 'string'),
-            new FieldMetadata(' ', 'string'),
-            new FieldMetadata('reference', 'string', steps: [
+            new FieldMetadata('reference'),
+            new FieldMetadata(' '),
+            new FieldMetadata('reference', steps: [
                 new ComponentMetadata('number'),
                 new ComponentMetadata('missing'),
                 new ComponentMetadata('number', ['decimal_separator' => 1, 'other' => true]),
@@ -63,9 +63,9 @@ final class DefaultConfigurationValidatorTest extends TestCase
 
     public function testStepsAreUnknownWithoutRegisteredTransformers(): void
     {
-        $definition = new Definition([new FieldMetadata('a', 'string', steps: [new ComponentMetadata('number')])]);
+        $definition = new Definition([new FieldMetadata('a', steps: [new ComponentMetadata('number')])]);
 
-        $violations = (new DefaultConfigurationValidator())->validate($definition);
+        $violations = (new DefaultConfigurationValidator(new ComponentRegistry(componentType: 'transformer')))->validate($definition);
 
         self::assertCount(1, $violations);
         self::assertSame('Unknown transformer "number".', $violations[0]->message);
@@ -74,7 +74,7 @@ final class DefaultConfigurationValidatorTest extends TestCase
     private function makeValidator(): DefaultConfigurationValidator
     {
         return new DefaultConfigurationValidator(new ComponentRegistry([
-            new CallableNamedFieldTransformer(
+            new CallableFieldTransformer(
                 name: 'number',
                 transform: static fn (mixed $value): mixed => $value,
                 optionsSchema: new OptionsSchema(new OptionDefinition('decimal_separator', OptionType::String, default: '.')),

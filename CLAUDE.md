@@ -37,65 +37,50 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: `test
 
 ## Architecture
 
-The library processes a dataset row-by-row through a fixed pipeline, converting each input row into an output row while collecting errors along the way. Everything is built around small, replaceable interfaces in `src/Contract/`, with default implementations alongside them in `src/{Context,Factory,Processor,Resolver,Registry,Iterator,Metadata}/`.
+The library normalizes a dataset row by row, for a writer to store the result in an intermediate destination (typically a staging table). Everything spanning several rows (grouping, aggregation, matching existing data, final import) is the consumer's job and must stay out of the library. Everything is built around small, replaceable interfaces in `src/Contract/`, with default implementations alongside them.
 
 ### Core flow
 
-`Engine` (`src/Engine.php`) is the only public façade: it wraps a `PipelineInterface` and calls `process(DatasetInterface $dataset): EtlReport`.
+`Engine::process(DatasetInterface $dataset, array $options = []): EtlReport` (`src/Engine.php`) runs a `PipelineInterface`. `PipelineBuilder` (`src/Pipeline/PipelineBuilder.php`) builds a `DefaultPipeline` sharing a single transformer registry between the field processor and the configuration validator, with the generic transformers registered by default; only the writer is required.
 
-`DefaultPipeline` (`src/Pipeline/DefaultPipeline.php`) does the actual work, for each row from `DatasetInterface::getRows()`:
+`DefaultPipeline` (`src/Pipeline/DefaultPipeline.php`):
 
-1. Creates a fresh output row via `OutputRowFactoryInterface` (default: `DefaultOutputRowFactory` → `RowMetadata`).
-2. Creates a per-row `ContextInterface` via `ContextFactoryInterface`, binding the dataset, the input row, and the output row together (default: `DefaultContextFactory` → `DefaultContext`), and sets the `DefaultPipeline::OPTION_STRICT_WRITE_ERRORS` context option from its own `$strict` constructor flag.
-3. For every `FieldMetadata` declared by `DatasetInterface::getFields()`, calls `FieldProcessorInterface::process($field, $context)`, catching each field's failure individually (see Error handling) so one bad field doesn't stop the others from being processed and reported.
-4. Wraps the input/output pair in a `ProcessedRow` (status `Valid`/`Invalid` depending on whether any field failed, plus the collected `EtlError`s) and hands it to `WriterInterface::write()` **regardless of row validity** — the writer decides what to do with invalid rows via `ProcessedRow::isValid()`/`isInvalid()`.
-5. Tallies counts on the returned `EtlReport` (`processedRows`/`validRows`/`invalidRows`/`writtenRows`).
+1. Builds a `Definition` from the dataset fields and validates it with the `ConfigurationValidatorInterface` (mandatory). Violations are fatal (stage `Configuration`), exposed by `EtlReport::configurationViolations()`, and no row is processed.
+2. For each row of `DatasetInterface::getRows()` (streamed, one at a time): creates an output row (`OutputRowFactoryInterface`) and a context (`ContextFactoryInterface`, receiving the run options), processes every field with `FieldProcessorInterface`, collecting one `EtlError` per failing field.
+3. Hands a `ProcessedRow` (input, output, status `Valid`/`Invalid`, errors, position) to `WriterInterface::write()` regardless of its validity.
+4. A writer failure is reported and the run goes on, or is fatal with `stopOnWriteError`. A dataset-level failure is fatal (stage `Pipeline`).
 
-A dataset-level failure (e.g. `getFields()` or the `getRows()` iteration itself throwing, before/outside any row) is fatal: the whole `process()` call stops and `EtlReport::markFatal()` is called with an `EtlError` built directly (no `ContextInterface` exists yet at that point, so `ErrorFactoryInterface` — which requires one — isn't used there).
+No row is kept once written: memory must not grow with the number of rows (keep it that way in every new component).
 
-### Field processing
+### Fields and transformation
 
-`DefaultFieldProcessor` (`src/Processor/DefaultFieldProcessor.php`) runs two steps per field and wraps unexpected throwables into a `FieldProcessingException` tagged with the stage where they occurred (`ErrorStage::FieldResolution` or `ErrorStage::FieldTransformation`); `EtlException`s are left untouched (not re-wrapped):
+`FieldMetadata` (final, readonly): `reference`, optional `FieldSourceMetadata` (key, aliases, default, required), optional `FieldTargetMetadata` (subject, field; none means a virtual field), `steps` (list of `ComponentMetadata`: transformer name + raw options) and free-form `metadata`.
 
-1. **Resolve** the raw value via `FieldValueResolverInterface`. The default (`DefaultFieldValueResolver`) reads from `$context->getInput()` either directly by the field's `reference`, or — when the field has `FieldSourceMetadata` — by asking `HeaderResolverInterface` to find a matching input key among `source->key` and `source->aliases` (`DefaultHeaderResolver`). If nothing matches and the source is `required`, it throws `MissingRequiredFieldValueException`; otherwise it falls back to `source->default`.
-2. **Transform** the raw value via the `FieldTransformerRegistry`, which holds an ordered list of `FieldTransformerInterface` and returns the first one whose `supports(FieldMetadata)` matches (throws `MissingTransformerException` if none do).
+`DefaultFieldProcessor` resolves the raw value through `FieldValueResolverInterface` (`DefaultFieldValueResolver` + `HeaderResolverInterface`), then runs the steps in order, taking each transformer from a `ComponentRegistry<FieldTransformerInterface>` and resolving its options once (cached in a `WeakMap`). Unexpected throwables are wrapped in `FieldProcessingException` (stage, step index, transformer name); `EtlException`s are rethrown untouched.
 
-The result is written onto the output row via `$context->set($field->reference, $value)`.
+### Configurable components
 
-`FieldMetadata` (`src/Metadata/FieldMetadata.php`) is the declarative description of one field: a `reference`, a `type` string (used to pick a transformer), an optional `FieldTargetMetadata` (marks the field as having an output destination — `isVirtual()` is true when there is none), an optional `FieldSourceMetadata` (input key/aliases/default/required), and free-form `options`.
+`ConfigurableComponentInterface` (name + `OptionsSchema`) is the base of named components: `FieldTransformerInterface` today. `OptionsSchema`/`OptionDefinition`/`OptionType` (`src/Options/`) describe and resolve options without dependency (defaults, unknown keys, types, list/map items, allowed values, custom validators, consumer `metadata`), collecting every violation as a `ConfigurationViolation` with its path (e.g. `fields[3].steps[1].options.decimal_separator`). `ComponentRegistry` indexes components by name. `DefaultConfigurationValidator` validates a `Definition` without any data. `ChainTransformer` composes configured steps into a reusable named preset.
 
-### Context
+The generic transformers live in `src/Transformer/Generic/` (`GenericTransformers::all()`/`registry()`), share `GenericTransformerTrait` (typed option access, errors) and `StringHelper` (multibyte with fallback). They stay dependency-free: a transformer needing a third-party library belongs to a separate bridge package.
 
-`ContextInterface` (extended by `CacheAwareContextInterface`) is the per-row state object passed through resolution/transformation/writing. `DefaultContext::get()` is a "smart getter" that resolves a key in this order: per-row cache (`remember`/`recall`) → output/transformed values → raw input values. `input()`/`output()` give direct access to the raw `RowInterface` / `MutableRowInterface`. `rowIndex()`/`sourceLineNumber()` are populated only when the input row implements `PositionedRowInterface` (e.g. `IndexedRowMetadata`).
+### Context and rows
 
-### Rows
-
-`RowInterface` is a read-only `get/has/all` map; `MutableRowInterface` adds `set`. `RowMetadata` (`src/Metadata/RowMetadata.php`) is the default mutable implementation (also `ArrayAccess`) and is what output rows are made of by default. `IndexedRowMetadata` is an immutable, positioned (`PositionedRowInterface`) input row. `ArrayRowIterator` is a trivial in-memory `RowIteratorInterface` (which extends `\IteratorAggregate`, not bare `\Traversable`, since PHP requires implementing `\Iterator`/`\IteratorAggregate` — not `\Traversable` alone — to actually be traversable).
+`ContextInterface` (`DefaultContext`) is the per-row state: dataset, input, output, position, smart getter (`get()`: cache → output → input), per-row cache (`remember`/`recall`) and run options (`getOption`). `RowMetadata` (mutable, `ArrayAccess`), `IndexedRowMetadata` (immutable, positioned), `ArrayRowIterator`, `Dataset` (with `fromArrays()`, lazy) and `CallbackWriter` are ready-to-use helpers.
 
 ### Error handling
 
-Exceptions under `src/Exception/` all extend the abstract `EtlException`, which carries an `EtlErrorCode` (`Contract/Enum/EtlErrorCode.php`), free-form `errorParameters`, and an optional application-specific `appCode`/`appCodeParameters` for consumers to layer their own error codes on top. Two abstract subclasses distinguish error *type*: `ValidationEtlException` (bad/missing data, e.g. `MissingRequiredFieldValueException`, `InvalidFieldValueException`, `UnsupportedFieldValueException`) vs. `TechnicalEtlException` (engine/config problems, e.g. `MissingTransformerException`, `InvalidFieldTransformerException`, `FieldProcessingException`). Exceptions that know which pipeline stage they occurred at implement `StagedExceptionInterface`.
+Exceptions extend `EtlException` (`EtlErrorCode`, structured `errorParameters`, optional consumer `appCode`/`appCodeParameters`), split into `ValidationEtlException` (data: `InvalidFieldValueException` with a specific code and details, `MissingRequiredFieldValueException`, `UnsupportedFieldValueException`) and `TechnicalEtlException` (engine/configuration: `InvalidConfigurationException`, `UnknownComponentException`, `FieldProcessingException`, `MissingContextValueException`). `DefaultErrorFactory` turns any throwable into an immutable `EtlError` (code, type, stage, parameters, field, raw value, position). `EtlReport` holds counters, a capped error sample, the fatal error and the configuration violations; full persistence of errors is the writer's job.
 
-`ErrorFactoryInterface` (default: `DefaultErrorFactory`) turns any `\Throwable` into an immutable `EtlError` (`src/Error/EtlError.php`) for reporting: it walks the `getPrevious()` chain to find the innermost `EtlException` (for the error/app codes and parameters), the type (`ValidationEtlException`/`TechnicalEtlException` → `ErrorType`), and the stage (`StagedExceptionInterface` → `ErrorStage`), falling back to `ErrorType::Technical` and the stage passed by the caller when nothing in the chain matches.
+### Documentation
 
-`EtlReport` (`src/Result/EtlReport.php`) is the mutable aggregate returned by `PipelineInterface::process()`: row counters (processed/valid/invalid/written), a capped sample of `EtlError`s (`maxSampleErrors`, default 100 — full persistence is expected to be handled by a writer/error sink, not the report), and an optional single `fatalError`.
-
-`DefaultPipeline`'s fault tolerance is deliberately asymmetric between the two failure modes it wires up:
-
-- **Field errors** (raised by `FieldProcessorInterface::process()`) are always collected, never fatal: every field of a row is attempted, each failure becomes one `EtlError` (stage `ErrorStage::FieldProcessing`, added to the report), and the row is marked `RowStatus::Invalid` if at least one field failed — but it is still handed to the writer.
-- **Writer errors** (`WriterInterface::write()` throwing) are controlled by the `DefaultPipeline::OPTION_STRICT_WRITE_ERRORS` context option (mirrors the pipeline's `$strict` constructor flag, default `false`): permissive (default) records an `EtlError` (stage `ErrorStage::Writing`) and moves on to the next row; strict calls `EtlReport::markFatal()` and stops the whole pipeline immediately. Because the flag is read back from the context (not straight from `$this->strict`), a custom component with access to that row's `ContextInterface` could in principle override it per row via `setOption()`.
-- **Dataset-level errors** are always fatal (see Core flow above) — there's no per-row recovery possible when the row source itself is broken.
-
-### Extension points (implement these to integrate the library)
-
-- `DatasetInterface` — supplies the field schema (`getFields()`) and the rows to iterate (`getRows()`).
-- `WriterInterface` — persists each `ProcessedRow` (implementations should skip virtual fields, i.e. fields with no `FieldTargetMetadata`).
-- `FieldTransformerInterface` — add to `FieldTransformerRegistry` to support a given `FieldMetadata->type`. `ChainFieldTransformer` (`src/Transformer/ChainFieldTransformer.php`) composes several transformers into one, applying them in constructor order and supporting a field only if every chained transformer does.
-- `FieldValueResolverInterface` / `HeaderResolverInterface` — customize how raw values are located in the input row.
-- `ContextFactoryInterface` / `OutputRowFactoryInterface` — customize the context/output row implementations used per row.
+The cookbook lives in `docs/en/` (default) and `docs/fr/` (same pages, same code samples). Update both languages whenever the public behavior changes; the getting started example is covered by `tests/Documentation/GettingStartedTest.php`.
 
 ## Code style
 
 - Prefer `readonly` classes/properties and constructor promotion, matching existing code.
 - `.php-cs-fixer.dist.php` applies `@Symfony` rules plus a required license header on every file; run `bin/fix-code` rather than hand-formatting.
 - `phpstan.neon` runs at `level: max` against `src/` only, with `treatPhpDocTypesAsCertain: false`.
+- Stay compatible with PHP 8.2 (no typed class constants, readonly anonymous classes, property hooks...): the Docker image runs PHP 8.2.
+- No new Composer dependency nor mandatory PHP extension.
+- The library is not released yet: prefer a clean design over backward compatibility.

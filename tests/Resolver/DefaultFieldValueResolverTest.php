@@ -30,7 +30,7 @@ final class DefaultFieldValueResolverTest extends TestCase
 
     public function testResolvesByReferenceWhenTheFieldHasNoSource(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float');
+        $field = new FieldMetadata(reference: 'amount');
         $context = $this->contextWithInput(['amount' => '12.5']);
 
         self::assertSame('12.5', $this->resolver->resolve($field, $context));
@@ -38,7 +38,7 @@ final class DefaultFieldValueResolverTest extends TestCase
 
     public function testResolvesThroughTheHeaderResolverWhenTheFieldHasASource(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float', source: new FieldSourceMetadata(key: 'Amount', aliases: ['montant']));
+        $field = new FieldMetadata(reference: 'amount', source: new FieldSourceMetadata(key: 'Amount', aliases: ['montant']));
         $context = $this->contextWithInput(['montant' => '12.5']);
 
         self::assertSame('12.5', $this->resolver->resolve($field, $context));
@@ -46,7 +46,7 @@ final class DefaultFieldValueResolverTest extends TestCase
 
     public function testThrowsWhenARequiredSourceIsMissing(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float', source: new FieldSourceMetadata(key: 'Amount', required: true));
+        $field = new FieldMetadata(reference: 'amount', source: new FieldSourceMetadata(key: 'Amount', required: true));
         $context = $this->contextWithInput([]);
 
         $this->expectException(MissingRequiredFieldValueException::class);
@@ -56,7 +56,7 @@ final class DefaultFieldValueResolverTest extends TestCase
 
     public function testFallsBackToTheSourceDefaultWhenOptionalAndMissing(): void
     {
-        $field = new FieldMetadata(reference: 'amount', type: 'float', source: new FieldSourceMetadata(key: 'Amount', default: '0'));
+        $field = new FieldMetadata(reference: 'amount', source: new FieldSourceMetadata(key: 'Amount', default: '0'));
         $context = $this->contextWithInput([]);
 
         self::assertSame('0', $this->resolver->resolve($field, $context));

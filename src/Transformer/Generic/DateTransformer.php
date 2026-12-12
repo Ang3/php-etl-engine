@@ -11,7 +11,7 @@ namespace Ang3\Component\ETL\Transformer\Generic;
 
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
-use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Exception\InvalidFieldValueException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
@@ -37,7 +37,7 @@ use Ang3\Component\ETL\Options\OptionType;
  *
  * Null and empty values are returned as null.
  */
-final class DateTransformer implements NamedFieldTransformerInterface
+final class DateTransformer implements FieldTransformerInterface
 {
     use GenericTransformerTrait;
 
