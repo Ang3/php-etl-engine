@@ -73,8 +73,10 @@ A new context is created for each row and dropped once the row is written.
 
 ## Rows and datasets
 
-- `Dataset` — ready-to-use dataset. `Dataset::fromArrays($fields, $rows, $firstSourceLineNumber)` wraps plain arrays
-  into positioned rows, lazily (a generator stays streamed).
+- `Definition` — the fields, [row filters and validators](row-rules.md) of a dataset.
+- `Dataset` — ready-to-use dataset, from a `Definition` or simply a list of fields.
+  `Dataset::fromArrays($definition, $rows, $firstSourceLineNumber)` wraps plain arrays into positioned rows, lazily
+  (a generator stays streamed).
 - `IndexedRowMetadata` — immutable input row with its index and source line number.
 - `RowMetadata` — mutable row, used for output rows (also `ArrayAccess`).
 - `ArrayRowIterator` — in-memory row iterator.

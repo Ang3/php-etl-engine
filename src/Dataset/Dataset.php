@@ -11,35 +11,39 @@ namespace Ang3\Component\ETL\Dataset;
 
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\RowInterface;
+use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\IndexedRowMetadata;
 
 /**
- * Ready-to-use dataset: the fields to process and the rows, given as any iterable.
+ * Ready-to-use dataset: a definition (or simply a list of fields) and the rows, given as any iterable.
  *
  * Give a generator to stream the rows from their source (file, database cursor...): they are then read one at a time.
  */
 final readonly class Dataset implements DatasetInterface
 {
+    private Definition $definition;
+
     /**
-     * @param list<FieldMetadata>    $fields
-     * @param iterable<RowInterface> $rows
+     * @param Definition|list<FieldMetadata> $definition
+     * @param iterable<RowInterface>         $rows
      */
     public function __construct(
-        private array $fields,
+        Definition|array $definition,
         private iterable $rows,
     ) {
+        $this->definition = $definition instanceof Definition ? $definition : new Definition($definition);
     }
 
     /**
      * Creates a dataset from rows given as plain arrays, wrapped on the fly into positioned rows.
      *
-     * @param list<FieldMetadata>            $fields
+     * @param Definition|list<FieldMetadata> $definition
      * @param iterable<array<string, mixed>> $rows
      * @param int|null                       $firstSourceLineNumber line number of the first row in its source
      *                                                              (e.g. 2 for a CSV file with a header line), null if unknown
      */
-    public static function fromArrays(array $fields, iterable $rows, ?int $firstSourceLineNumber = null): self
+    public static function fromArrays(Definition|array $definition, iterable $rows, ?int $firstSourceLineNumber = null): self
     {
         $positionedRows = (static function () use ($rows, $firstSourceLineNumber): \Generator {
             $index = 0;
@@ -50,12 +54,12 @@ final readonly class Dataset implements DatasetInterface
             }
         })();
 
-        return new self($fields, $positionedRows);
+        return new self($definition, $positionedRows);
     }
 
-    public function getFields(): array
+    public function getDefinition(): Definition
     {
-        return $this->fields;
+        return $this->definition;
     }
 
     public function getRows(): iterable

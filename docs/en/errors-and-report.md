@@ -19,7 +19,7 @@ Every failure becomes an immutable `EtlError`:
 |-----------------------------------------|----------------------------------------------------------------------|
 | `errorCode`                             | `EtlErrorCode`, e.g. `invalid_date`, `missing_required_field`.       |
 | `type`                                  | `ErrorType::Validation` (the data) or `ErrorType::Technical` (the engine, the configuration, a bug). |
-| `stage`                                 | `ErrorStage`: `configuration`, `field_resolution`, `field_transformation`, `writing`, `pipeline`, `observer`. |
+| `stage`                                 | `ErrorStage`: `configuration`, `field_resolution`, `field_transformation`, `row_filtering`, `row_validation`, `writing`, `pipeline`, `observer`. |
 | `message`                               | English message, for logs.                                           |
 | `errorParameters`                       | Structured parameters (`field`, `value`, `expected`, `transformer`...). |
 | `appCode` / `appCodeParameters`         | Your own code, when a component sets one.                            |
@@ -33,7 +33,7 @@ Build user-facing, translated messages from `errorCode` + `errorParameters` (or 
 
 `EtlReport` is returned by `Engine::process()`:
 
-- counters: `processedRows()`, `validRows()`, `invalidRows()`, `writtenRows()`, `errorCount()`;
+- counters: `processedRows()`, `validRows()`, `invalidRows()`, `skippedRows()`, `writtenRows()`, `errorCount()`;
 - `sampleErrors()`: the first errors (100 by default), to keep the memory bounded;
 - `hasFatalError()` / `fatalError()`;
 - `configurationViolations()`: the violations when the configuration was invalid.

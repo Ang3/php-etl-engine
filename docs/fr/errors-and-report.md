@@ -19,7 +19,7 @@ Chaque échec devient un `EtlError` immuable :
 |-----------------------------------------|-------------------------------------------------------------------------|
 | `errorCode`                             | `EtlErrorCode`, par exemple `invalid_date`, `missing_required_field`.   |
 | `type`                                  | `ErrorType::Validation` (les données) ou `ErrorType::Technical` (le moteur, la configuration, un bug). |
-| `stage`                                 | `ErrorStage` : `configuration`, `field_resolution`, `field_transformation`, `writing`, `pipeline`, `observer`. |
+| `stage`                                 | `ErrorStage` : `configuration`, `field_resolution`, `field_transformation`, `row_filtering`, `row_validation`, `writing`, `pipeline`, `observer`. |
 | `message`                               | Message en anglais, pour les journaux.                                  |
 | `errorParameters`                       | Paramètres structurés (`field`, `value`, `expected`, `transformer`…).   |
 | `appCode` / `appCodeParameters`         | Votre propre code, quand un composant en fournit un.                    |
@@ -34,7 +34,7 @@ fournisseur des données, les erreurs techniques relèvent de vous.
 
 `EtlReport` est renvoyé par `Engine::process()` :
 
-- compteurs : `processedRows()`, `validRows()`, `invalidRows()`, `writtenRows()`, `errorCount()` ;
+- compteurs : `processedRows()`, `validRows()`, `invalidRows()`, `skippedRows()`, `writtenRows()`, `errorCount()` ;
 - `sampleErrors()` : les premières erreurs (100 par défaut), pour borner la mémoire ;
 - `hasFatalError()` / `fatalError()` ;
 - `configurationViolations()` : les violations quand la configuration était invalide.

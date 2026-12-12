@@ -15,6 +15,8 @@ enum ErrorStage: string
     case FieldResolution = 'field_resolution';
     case FieldTransformation = 'field_transformation';
     case FieldProcessing = 'field_processing';
+    case RowFiltering = 'row_filtering';
+    case RowValidation = 'row_validation';
     case Writing = 'writing';
     case Pipeline = 'pipeline';
     case Observer = 'observer';

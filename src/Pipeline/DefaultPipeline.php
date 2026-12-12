@@ -16,6 +16,7 @@ use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\Enum\ErrorType;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
+use Ang3\Component\ETL\Contract\Enum\FilterPhase;
 use Ang3\Component\ETL\Contract\Enum\RowStatus;
 use Ang3\Component\ETL\Contract\ErrorFactoryInterface;
 use Ang3\Component\ETL\Contract\FieldProcessorInterface;
@@ -23,13 +24,18 @@ use Ang3\Component\ETL\Contract\LifecycleAwareWriterInterface;
 use Ang3\Component\ETL\Contract\OutputRowFactoryInterface;
 use Ang3\Component\ETL\Contract\PipelineInterface;
 use Ang3\Component\ETL\Contract\PipelineObserverInterface;
+use Ang3\Component\ETL\Contract\RowInterface;
+use Ang3\Component\ETL\Contract\RowRulesProcessorInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Error\EtlError;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
+use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Metadata\RowFilterMetadata;
 use Ang3\Component\ETL\Result\EtlReport;
 use Ang3\Component\ETL\Result\ProcessedRow;
+use Ang3\Component\ETL\Result\SkipReason;
 
 /**
  * Validates the configuration, then processes the rows one at a time and hands each of them to the writer.
@@ -49,6 +55,7 @@ readonly class DefaultPipeline implements PipelineInterface
     public function __construct(
         private ConfigurationValidatorInterface $configurationValidator,
         private FieldProcessorInterface $fieldProcessor,
+        private RowRulesProcessorInterface $rowRulesProcessor,
         private WriterInterface $writer,
         private ContextFactoryInterface $contextFactory,
         private OutputRowFactoryInterface $outputRowFactory,
@@ -79,7 +86,7 @@ readonly class DefaultPipeline implements PipelineInterface
      */
     private function run(DatasetInterface $dataset, array $options, EtlReport $report): void
     {
-        $definition = Definition::fromDataset($dataset);
+        $definition = $dataset->getDefinition();
 
         if (!$this->validateConfiguration($definition, $report) || !$this->openWriter($dataset, $options, $report)) {
             return;
@@ -101,27 +108,7 @@ readonly class DefaultPipeline implements PipelineInterface
     private function processRows(DatasetInterface $dataset, Definition $definition, array $options, EtlReport $report): void
     {
         foreach ($dataset->getRows() as $row) {
-            $report->incrementProcessedRows();
-
-            $output = $this->outputRowFactory->create();
-            $context = $this->contextFactory->create($dataset, $row, $output, $options);
-            $rowErrors = $this->processFields($definition->fields, $context, $report);
-            $status = [] === $rowErrors ? RowStatus::Valid : RowStatus::Invalid;
-
-            if (RowStatus::Valid === $status) {
-                $report->incrementValidRows();
-            } else {
-                $report->incrementInvalidRows();
-            }
-
-            $processedRow = new ProcessedRow(
-                input: $row,
-                output: $output,
-                status: $status,
-                rowIndex: $context->rowIndex(),
-                sourceLineNumber: $context->sourceLineNumber(),
-                errors: $rowErrors,
-            );
+            [$processedRow, $context] = $this->processRow($row, $dataset, $definition, $options, $report);
 
             $written = $this->writeRow($processedRow, $context, $report);
             $this->notify($report, static fn (PipelineObserverInterface $observer) => $observer->onRowProcessed($processedRow, $report));
@@ -130,6 +117,109 @@ readonly class DefaultPipeline implements PipelineInterface
                 return;
             }
         }
+    }
+
+    /**
+     * Row processing: filters before the fields, fields, filters after the fields, then row validators. Each stage
+     * runs only if the previous ones neither skipped the row nor failed.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @return array{ProcessedRow, ContextInterface}
+     */
+    private function processRow(RowInterface $row, DatasetInterface $dataset, Definition $definition, array $options, EtlReport $report): array
+    {
+        $report->incrementProcessedRows();
+
+        $output = $this->outputRowFactory->create();
+        $context = $this->contextFactory->create($dataset, $row, $output, $options);
+        $errors = [];
+        $skipReason = $this->applyFilters($definition->filtersOf(FilterPhase::BeforeFields), $context, $report, $errors);
+
+        if (null === $skipReason && [] === $errors) {
+            $errors = $this->processFields($definition->fields, $context, $report);
+        }
+
+        if (null === $skipReason && [] === $errors) {
+            $skipReason = $this->applyFilters($definition->filtersOf(FilterPhase::AfterFields), $context, $report, $errors);
+        }
+
+        if (null === $skipReason && [] === $errors) {
+            $errors = $this->runValidators($definition->validators, $context, $report);
+        }
+
+        $status = match (true) {
+            null !== $skipReason => RowStatus::Skipped,
+            [] !== $errors => RowStatus::Invalid,
+            default => RowStatus::Valid,
+        };
+
+        match ($status) {
+            RowStatus::Skipped => $report->incrementSkippedRows(),
+            RowStatus::Invalid => $report->incrementInvalidRows(),
+            RowStatus::Valid => $report->incrementValidRows(),
+        };
+
+        return [new ProcessedRow(
+            input: $row,
+            output: $output,
+            status: $status,
+            rowIndex: $context->rowIndex(),
+            sourceLineNumber: $context->sourceLineNumber(),
+            errors: $errors,
+            skipReason: $skipReason,
+        ), $context];
+    }
+
+    /**
+     * Runs the filters in order: the first one skipping the row wins. A failing filter makes the row invalid.
+     *
+     * @param list<RowFilterMetadata> $filters
+     * @param list<EtlError>          $errors
+     */
+    private function applyFilters(array $filters, ContextInterface $context, EtlReport $report, array &$errors): ?SkipReason
+    {
+        foreach ($filters as $filter) {
+            try {
+                $skipReason = $this->rowRulesProcessor->filter($filter, $context);
+            } catch (\Throwable $e) {
+                $error = $this->errorFactory->create($e, ErrorStage::RowFiltering, $context);
+                $errors[] = $error;
+                $report->addError($error);
+
+                return null;
+            }
+
+            if (null !== $skipReason) {
+                return $skipReason;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Runs every validator, collecting one error per broken rule.
+     *
+     * @param list<ComponentMetadata> $validators
+     *
+     * @return list<EtlError>
+     */
+    private function runValidators(array $validators, ContextInterface $context, EtlReport $report): array
+    {
+        $errors = [];
+
+        foreach ($validators as $validator) {
+            try {
+                $this->rowRulesProcessor->validate($validator, $context);
+            } catch (\Throwable $e) {
+                $error = $this->errorFactory->create($e, ErrorStage::RowValidation, $context);
+                $errors[] = $error;
+                $report->addError($error);
+            }
+        }
+
+        return $errors;
     }
 
     /**

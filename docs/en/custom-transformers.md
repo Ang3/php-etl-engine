@@ -131,4 +131,4 @@ foreach ($violations as $violation) {
 }
 ```
 
-Next: [Writers and observers](writers-and-observers.md)
+Next: [Row filters and validators](row-rules.md)

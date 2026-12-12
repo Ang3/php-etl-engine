@@ -16,7 +16,8 @@ use Ang3\Component\ETL\Error\EtlError;
 final readonly class ProcessedRow
 {
     /**
-     * @param list<EtlError> $errors errors of the fields of the row
+     * @param list<EtlError>  $errors     errors of the row (fields, row validators, row filters)
+     * @param SkipReason|null $skipReason why the row was skipped, when its status is RowStatus::Skipped
      */
     public function __construct(
         public RowInterface $input,
@@ -25,6 +26,7 @@ final readonly class ProcessedRow
         public ?int $rowIndex = null,
         public ?int $sourceLineNumber = null,
         public array $errors = [],
+        public ?SkipReason $skipReason = null,
     ) {
     }
 
@@ -36,5 +38,10 @@ final readonly class ProcessedRow
     public function isInvalid(): bool
     {
         return RowStatus::Invalid === $this->status;
+    }
+
+    public function isSkipped(): bool
+    {
+        return RowStatus::Skipped === $this->status;
     }
 }

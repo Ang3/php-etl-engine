@@ -20,6 +20,7 @@ enum EtlErrorCode: string
     case UnmappedValue = 'unmapped_value';
     case PatternMismatch = 'pattern_mismatch';
     case MissingTemplateValue = 'missing_template_value';
+    case RowValidationFailed = 'row_validation_failed';
 
     case InvalidConfiguration = 'invalid_configuration';
     case UnknownComponent = 'unknown_component';

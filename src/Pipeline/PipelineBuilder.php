@@ -16,21 +16,26 @@ use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Contract\HeaderResolverInterface;
 use Ang3\Component\ETL\Contract\OutputRowFactoryInterface;
 use Ang3\Component\ETL\Contract\PipelineObserverInterface;
+use Ang3\Component\ETL\Contract\RowFilterInterface;
+use Ang3\Component\ETL\Contract\RowValidatorInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Engine;
 use Ang3\Component\ETL\Factory\DefaultContextFactory;
 use Ang3\Component\ETL\Factory\DefaultErrorFactory;
 use Ang3\Component\ETL\Factory\DefaultOutputRowFactory;
+use Ang3\Component\ETL\Filter\Generic\GenericRowFilters;
 use Ang3\Component\ETL\Processor\DefaultFieldProcessor;
+use Ang3\Component\ETL\Processor\DefaultRowRulesProcessor;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
 use Ang3\Component\ETL\Resolver\DefaultFieldValueResolver;
 use Ang3\Component\ETL\Resolver\DefaultHeaderResolver;
 use Ang3\Component\ETL\Transformer\Generic\GenericTransformers;
+use Ang3\Component\ETL\Validator\Generic\GenericRowValidators;
 
 /**
- * Builds a DefaultPipeline wired with a single transformer registry and sensible defaults.
+ * Builds a DefaultPipeline wired with shared component registries and sensible defaults.
  *
- * Only the writer is required. The generic transformers are registered by default.
+ * Only the writer is required. The generic transformers, row filters and row validators are registered by default.
  */
 final class PipelineBuilder
 {
@@ -38,6 +43,16 @@ final class PipelineBuilder
      * @var ComponentRegistry<FieldTransformerInterface>
      */
     private ComponentRegistry $transformers;
+
+    /**
+     * @var ComponentRegistry<RowFilterInterface>
+     */
+    private ComponentRegistry $rowFilters;
+
+    /**
+     * @var ComponentRegistry<RowValidatorInterface>
+     */
+    private ComponentRegistry $rowValidators;
 
     private ?WriterInterface $writer = null;
     private HeaderResolverInterface $headerResolver;
@@ -54,6 +69,8 @@ final class PipelineBuilder
     public function __construct()
     {
         $this->transformers = GenericTransformers::registry();
+        $this->rowFilters = GenericRowFilters::registry();
+        $this->rowValidators = GenericRowValidators::registry();
         $this->headerResolver = new DefaultHeaderResolver();
         $this->contextFactory = new DefaultContextFactory();
         $this->outputRowFactory = new DefaultOutputRowFactory();
@@ -90,6 +107,44 @@ final class PipelineBuilder
     public function transformers(ComponentRegistry $transformers): self
     {
         $this->transformers = $transformers;
+
+        return $this;
+    }
+
+    public function addRowFilter(RowFilterInterface $filter): self
+    {
+        $this->rowFilters->add($filter);
+
+        return $this;
+    }
+
+    /**
+     * Replaces the whole row filter registry (the generic filters included).
+     *
+     * @param ComponentRegistry<RowFilterInterface> $filters
+     */
+    public function rowFilters(ComponentRegistry $filters): self
+    {
+        $this->rowFilters = $filters;
+
+        return $this;
+    }
+
+    public function addRowValidator(RowValidatorInterface $validator): self
+    {
+        $this->rowValidators->add($validator);
+
+        return $this;
+    }
+
+    /**
+     * Replaces the whole row validator registry (the generic validators included).
+     *
+     * @param ComponentRegistry<RowValidatorInterface> $validators
+     */
+    public function rowValidators(ComponentRegistry $validators): self
+    {
+        $this->rowValidators = $validators;
 
         return $this;
     }
@@ -151,6 +206,22 @@ final class PipelineBuilder
     }
 
     /**
+     * @return ComponentRegistry<RowFilterInterface>
+     */
+    public function getRowFilters(): ComponentRegistry
+    {
+        return $this->rowFilters;
+    }
+
+    /**
+     * @return ComponentRegistry<RowValidatorInterface>
+     */
+    public function getRowValidators(): ComponentRegistry
+    {
+        return $this->rowValidators;
+    }
+
+    /**
      * @throws \LogicException when no writer was given
      */
     public function build(): DefaultPipeline
@@ -160,8 +231,9 @@ final class PipelineBuilder
         }
 
         return new DefaultPipeline(
-            configurationValidator: new DefaultConfigurationValidator($this->transformers),
+            configurationValidator: new DefaultConfigurationValidator($this->transformers, $this->rowFilters, $this->rowValidators),
             fieldProcessor: new DefaultFieldProcessor(new DefaultFieldValueResolver($this->headerResolver), $this->transformers),
+            rowRulesProcessor: new DefaultRowRulesProcessor($this->rowFilters, $this->rowValidators),
             writer: $this->writer,
             contextFactory: $this->contextFactory,
             outputRowFactory: $this->outputRowFactory,

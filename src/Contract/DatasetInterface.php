@@ -9,16 +9,18 @@
 
 namespace Ang3\Component\ETL\Contract;
 
-use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Definition\Definition;
 
+/**
+ * Data to process: the definition (fields, row filters, row validators) and the rows.
+ */
 interface DatasetInterface
 {
-    /**
-     * @return array<FieldMetadata>
-     */
-    public function getFields(): array;
+    public function getDefinition(): Definition;
 
     /**
+     * The rows, read one at a time: return a generator to stream them from their source.
+     *
      * @return iterable<RowInterface>
      */
     public function getRows(): iterable;

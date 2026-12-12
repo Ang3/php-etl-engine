@@ -11,6 +11,7 @@ namespace Ang3\Component\ETL\Tests\Fixtures;
 
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\RowInterface;
+use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 final readonly class ArrayDataset implements DatasetInterface
@@ -25,9 +26,9 @@ final readonly class ArrayDataset implements DatasetInterface
     ) {
     }
 
-    public function getFields(): array
+    public function getDefinition(): Definition
     {
-        return $this->fields;
+        return new Definition($this->fields);
     }
 
     public function getRows(): iterable

@@ -73,8 +73,10 @@ Un nouveau contexte est créé pour chaque ligne et abandonné une fois la ligne
 
 ## Lignes et datasets
 
-- `Dataset` — dataset prêt à l'emploi. `Dataset::fromArrays($fields, $rows, $firstSourceLineNumber)` transforme des
-  tableaux simples en lignes positionnées, à la volée (un générateur reste lu en flux).
+- `Definition` — les champs, [filtres et validateurs de ligne](row-rules.md) d'un dataset.
+- `Dataset` — dataset prêt à l'emploi, à partir d'une `Definition` ou simplement d'une liste de champs.
+  `Dataset::fromArrays($definition, $rows, $firstSourceLineNumber)` transforme des tableaux simples en lignes
+  positionnées, à la volée (un générateur reste lu en flux).
 - `IndexedRowMetadata` — ligne d'entrée immuable, avec sa position et son numéro de ligne dans la source.
 - `RowMetadata` — ligne modifiable, utilisée pour les lignes de sortie (implémente aussi `ArrayAccess`).
 - `ArrayRowIterator` — itérateur de lignes en mémoire.

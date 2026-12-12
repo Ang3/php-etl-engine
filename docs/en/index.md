@@ -11,7 +11,7 @@ your application, from the staging destination.
 ## How it works
 
 ```
-Dataset (fields + rows, streamed)
+Dataset (definition: fields, row filters, row validators + rows, streamed)
    │
    ▼
 Configuration validation ── invalid? ──► fatal error, no row processed
@@ -20,7 +20,13 @@ Configuration validation ── invalid? ──► fatal error, no row processed
 Writer opened (lifecycle-aware writers)
    │
    ▼  for each row, one at a time
+Row filters (raw input) ─► skipped?
+   │
+   ▼
 Field processing: resolve the raw value ─► run the named steps (transformers)
+   │
+   ▼
+Row filters (normalized values) ─► row validators
    │
    ▼
 ProcessedRow (input, output, status, errors) ─► Writer ─► observers notified
@@ -44,6 +50,7 @@ EtlReport (counters, error samples, fatal error)
 2. [Fields, sources and targets](fields.md)
 3. [Generic transformers reference](transformers.md)
 4. [Custom transformers and presets](custom-transformers.md)
-5. [Writers and observers](writers-and-observers.md)
-6. [Errors and report](errors-and-report.md)
-7. [Large datasets](large-datasets.md)
+5. [Row filters and validators](row-rules.md)
+6. [Writers and observers](writers-and-observers.md)
+7. [Errors and report](errors-and-report.md)
+8. [Large datasets](large-datasets.md)

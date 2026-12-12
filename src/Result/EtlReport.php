@@ -22,6 +22,7 @@ final class EtlReport
     private int $processedRows = 0;
     private int $validRows = 0;
     private int $invalidRows = 0;
+    private int $skippedRows = 0;
     private int $writtenRows = 0;
     private int $errorCount = 0;
 
@@ -52,6 +53,11 @@ final class EtlReport
     public function incrementInvalidRows(): void
     {
         ++$this->invalidRows;
+    }
+
+    public function incrementSkippedRows(): void
+    {
+        ++$this->skippedRows;
     }
 
     public function incrementWrittenRows(): void
@@ -105,6 +111,14 @@ final class EtlReport
     public function invalidRows(): int
     {
         return $this->invalidRows;
+    }
+
+    /**
+     * Rows excluded by a row filter: neither valid nor invalid.
+     */
+    public function skippedRows(): int
+    {
+        return $this->skippedRows;
     }
 
     public function writtenRows(): int

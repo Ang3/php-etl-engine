@@ -45,8 +45,8 @@ The library normalizes a dataset row by row, for a writer to store the result in
 
 `DefaultPipeline` (`src/Pipeline/DefaultPipeline.php`):
 
-1. Builds a `Definition` from the dataset fields and validates it with the `ConfigurationValidatorInterface` (mandatory). Violations are fatal (stage `Configuration`), exposed by `EtlReport::configurationViolations()`, and no row is processed.
-2. For each row of `DatasetInterface::getRows()` (streamed, one at a time): creates an output row (`OutputRowFactoryInterface`) and a context (`ContextFactoryInterface`, receiving the run options), processes every field with `FieldProcessorInterface`, collecting one `EtlError` per failing field.
+1. Takes the `Definition` of the dataset (`DatasetInterface::getDefinition()`: fields, row filters, row validators) and validates it with the `ConfigurationValidatorInterface` (mandatory). Violations are fatal (stage `Configuration`), exposed by `EtlReport::configurationViolations()`, and no row is processed.
+2. For each row of `DatasetInterface::getRows()` (streamed, one at a time): creates an output row (`OutputRowFactoryInterface`) and a context (`ContextFactoryInterface`, receiving the run options), runs the before-fields row filters, processes every field with `FieldProcessorInterface` (one `EtlError` per failing field), then — only when every field is valid — the after-fields row filters and every row validator, through `RowRulesProcessorInterface` (`DefaultRowRulesProcessor`). A filter skips the row (`RowStatus::Skipped`, `SkipReason`, counted apart); a broken validator rule is a validation error (`RowValidationException`, stage `RowValidation`).
 3. Hands a `ProcessedRow` (input, output, status `Valid`/`Invalid`, errors, position) to `WriterInterface::write()` regardless of its validity, then notifies the observers (`onRowProcessed`).
 4. A writer failure is reported and the run goes on, or is fatal with `stopOnWriteError`. A dataset-level failure is fatal (stage `Pipeline`).
 
@@ -62,7 +62,7 @@ No row is kept once written: memory must not grow with the number of rows (keep 
 
 ### Configurable components
 
-`ConfigurableComponentInterface` (name + `OptionsSchema`) is the base of named components: `FieldTransformerInterface` today. `OptionsSchema`/`OptionDefinition`/`OptionType` (`src/Options/`) describe and resolve options without dependency (defaults, unknown keys, types, list/map items, allowed values, custom validators, consumer `metadata`), collecting every violation as a `ConfigurationViolation` with its path (e.g. `fields[3].steps[1].options.decimal_separator`). `ComponentRegistry` indexes components by name. `DefaultConfigurationValidator` validates a `Definition` without any data. `ChainTransformer` composes configured steps into a reusable named preset.
+`ConfigurableComponentInterface` (name + `OptionsSchema`) is the base of named components: `FieldTransformerInterface`, `RowFilterInterface`, `RowValidatorInterface`. Row rules work on one row at a time; generic ones live in `src/Filter/Generic/` and `src/Validator/Generic/` and share `Rule\Condition`. `OptionsSchema`/`OptionDefinition`/`OptionType` (`src/Options/`) describe and resolve options without dependency (defaults, unknown keys, types, list/map items, allowed values, custom validators, consumer `metadata`), collecting every violation as a `ConfigurationViolation` with its path (e.g. `fields[3].steps[1].options.decimal_separator`). `ComponentRegistry` indexes components by name. `DefaultConfigurationValidator` validates a `Definition` without any data. `ChainTransformer` composes configured steps into a reusable named preset.
 
 The generic transformers live in `src/Transformer/Generic/` (`GenericTransformers::all()`/`registry()`), share `GenericTransformerTrait` (typed option access, errors) and `StringHelper` (multibyte with fallback). They stay dependency-free: a transformer needing a third-party library belongs to a separate bridge package.
 

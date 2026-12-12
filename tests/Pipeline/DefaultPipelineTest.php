@@ -117,9 +117,9 @@ final class DefaultPipelineTest extends TestCase
     {
         $writer = new RecordingWriter();
         $dataset = new class implements DatasetInterface {
-            public function getFields(): array
+            public function getDefinition(): \Ang3\Component\ETL\Definition\Definition
             {
-                return [];
+                return new \Ang3\Component\ETL\Definition\Definition([]);
             }
 
             public function getRows(): iterable
@@ -139,7 +139,7 @@ final class DefaultPipelineTest extends TestCase
     public function testDatasetFieldsFailureIsFatal(): void
     {
         $dataset = new class implements DatasetInterface {
-            public function getFields(): array
+            public function getDefinition(): \Ang3\Component\ETL\Definition\Definition
             {
                 throw new \RuntimeException('fields are broken');
             }

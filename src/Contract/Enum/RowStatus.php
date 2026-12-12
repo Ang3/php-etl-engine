@@ -13,4 +13,9 @@ enum RowStatus: string
 {
     case Valid = 'valid';
     case Invalid = 'invalid';
+
+    /**
+     * Excluded by a row filter: neither valid nor invalid.
+     */
+    case Skipped = 'skipped';
 }

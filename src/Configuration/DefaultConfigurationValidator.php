@@ -12,23 +12,30 @@ namespace Ang3\Component\ETL\Configuration;
 use Ang3\Component\ETL\Contract\ConfigurableComponentInterface;
 use Ang3\Component\ETL\Contract\ConfigurationValidatorInterface;
 use Ang3\Component\ETL\Contract\FieldTransformerInterface;
+use Ang3\Component\ETL\Contract\RowFilterInterface;
+use Ang3\Component\ETL\Contract\RowValidatorInterface;
 use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
 
 /**
- * Validates a definition against the registered components.
+ * Validates a definition against the registered components, without any data.
  *
- * Checks that field references are unique and not empty, that every named step exists and that its options resolve.
+ * Checks that field references are unique and not empty, and that every transformer, row filter and row validator
+ * exists and has valid options.
  */
 final readonly class DefaultConfigurationValidator implements ConfigurationValidatorInterface
 {
     /**
      * @param ComponentRegistry<FieldTransformerInterface> $transformers
+     * @param ComponentRegistry<RowFilterInterface>        $filters
+     * @param ComponentRegistry<RowValidatorInterface>     $validators
      */
     public function __construct(
         private ComponentRegistry $transformers,
+        private ComponentRegistry $filters = new ComponentRegistry(componentType: 'row filter'),
+        private ComponentRegistry $validators = new ComponentRegistry(componentType: 'row validator'),
     ) {
     }
 
@@ -60,6 +67,14 @@ final readonly class DefaultConfigurationValidator implements ConfigurationValid
             foreach ($field->steps as $stepIndex => $step) {
                 array_push($violations, ...$this->validateComponent($this->transformers, $step, sprintf('%s.steps[%d]', $path, $stepIndex)));
             }
+        }
+
+        foreach ($definition->filters as $index => $filter) {
+            array_push($violations, ...$this->validateComponent($this->filters, $filter->component, sprintf('filters[%d]', $index)));
+        }
+
+        foreach ($definition->validators as $index => $validator) {
+            array_push($violations, ...$this->validateComponent($this->validators, $validator, sprintf('validators[%d]', $index)));
         }
 
         return $violations;

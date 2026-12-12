@@ -14,7 +14,8 @@ interface WriterInterface
 ```
 
 A `ProcessedRow` carries the `input` row, the `output` row, its `status` (`isValid()` / `isInvalid()`), its position
-(`rowIndex`, `sourceLineNumber`) and its `errors` (`list<EtlError>`).
+(`rowIndex`, `sourceLineNumber`), its `errors` (`list<EtlError>`) and, for a skipped row (`isSkipped()`), its
+`skipReason`.
 
 Ready-to-use writers:
 

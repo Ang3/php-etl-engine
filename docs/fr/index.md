@@ -12,7 +12,7 @@ existantes, intégrer définitivement — relève de votre application, à parti
 ## Fonctionnement
 
 ```
-Dataset (champs + lignes, lues en flux)
+Dataset (définition : champs, filtres, validateurs + lignes lues en flux)
    │
    ▼
 Validation de la configuration ── invalide ? ──► erreur fatale, aucune ligne traitée
@@ -21,7 +21,13 @@ Validation de la configuration ── invalide ? ──► erreur fatale, aucune
 Ouverture du writer (writers à cycle de vie)
    │
    ▼  pour chaque ligne, une à la fois
+Filtres de ligne (entrée brute) ─► ignorée ?
+   │
+   ▼
 Traitement des champs : résolution de la valeur brute ─► exécution des étapes nommées (transformers)
+   │
+   ▼
+Filtres de ligne (valeurs normalisées) ─► validateurs de ligne
    │
    ▼
 ProcessedRow (entrée, sortie, statut, erreurs) ─► Writer ─► observateurs notifiés
@@ -45,6 +51,7 @@ EtlReport (compteurs, échantillon d'erreurs, erreur fatale)
 2. [Champs, sources et cibles](fields.md)
 3. [Référence des transformers génériques](transformers.md)
 4. [Transformers sur mesure et préréglages](custom-transformers.md)
-5. [Writers et observateurs](writers-and-observers.md)
-6. [Erreurs et rapport](errors-and-report.md)
-7. [Gros volumes](large-datasets.md)
+5. [Filtres et validateurs de ligne](row-rules.md)
+6. [Writers et observateurs](writers-and-observers.md)
+7. [Erreurs et rapport](errors-and-report.md)
+8. [Gros volumes](large-datasets.md)

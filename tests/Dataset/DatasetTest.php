@@ -23,7 +23,7 @@ final class DatasetTest extends TestCase
         $rows = [new IndexedRowMetadata(['a' => 1], 0)];
         $dataset = new Dataset($fields, $rows);
 
-        self::assertSame($fields, $dataset->getFields());
+        self::assertSame($fields, $dataset->getDefinition()->fields);
         self::assertSame($rows, $dataset->getRows());
     }
 
