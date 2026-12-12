@@ -9,6 +9,8 @@
 
 namespace Ang3\Component\ETL\Tests\Result;
 
+use Ang3\Component\ETL\Configuration\ConfigurationViolation;
+use Ang3\Component\ETL\Configuration\ConfigurationViolationCode;
 use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\Enum\ErrorType;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
@@ -31,6 +33,17 @@ final class EtlReportTest extends TestCase
         self::assertFalse($report->hasFatalError());
         self::assertNull($report->fatalError());
         self::assertSame([], $report->sampleErrors());
+        self::assertSame([], $report->configurationViolations());
+    }
+
+    public function testConfigurationViolations(): void
+    {
+        $report = new EtlReport();
+        $violations = [new ConfigurationViolation('fields[0].reference', ConfigurationViolationCode::DuplicateReference, 'Duplicate.')];
+
+        $report->setConfigurationViolations($violations);
+
+        self::assertSame($violations, $report->configurationViolations());
     }
 
     public function testCounters(): void

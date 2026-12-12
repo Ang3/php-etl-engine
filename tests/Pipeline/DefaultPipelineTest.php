@@ -9,11 +9,16 @@
 
 namespace Ang3\Component\ETL\Tests\Pipeline;
 
+use Ang3\Component\ETL\Configuration\DefaultConfigurationValidator;
+use Ang3\Component\ETL\Contract\ConfigurationValidatorInterface;
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\Enum\ErrorStage;
+use Ang3\Component\ETL\Contract\Enum\ErrorType;
+use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Factory\DefaultContextFactory;
 use Ang3\Component\ETL\Factory\DefaultErrorFactory;
 use Ang3\Component\ETL\Factory\DefaultOutputRowFactory;
+use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\FieldTargetMetadata;
 use Ang3\Component\ETL\Metadata\IndexedRowMetadata;
@@ -162,7 +167,40 @@ final class DefaultPipelineTest extends TestCase
         self::assertSame(ErrorStage::Pipeline, $report->fatalError()?->stage);
     }
 
-    private function makePipeline(RecordingWriter $writer, bool $strict = false): DefaultPipeline
+    public function testInvalidConfigurationIsFatalBeforeTheFirstRow(): void
+    {
+        $writer = new RecordingWriter();
+        $pipeline = $this->makePipeline($writer, configurationValidator: new DefaultConfigurationValidator());
+        $dataset = new ArrayDataset(
+            [new FieldMetadata('a', 'string', steps: [new ComponentMetadata('missing')])],
+            [new IndexedRowMetadata(['a' => 'ok'], 0)],
+        );
+
+        $report = $pipeline->process($dataset);
+
+        self::assertSame(0, $report->processedRows());
+        self::assertSame([], $writer->written);
+        self::assertTrue($report->hasFatalError());
+        self::assertSame(ErrorStage::Configuration, $report->fatalError()?->stage);
+        self::assertSame(EtlErrorCode::InvalidConfiguration, $report->fatalError()?->errorCode);
+        self::assertSame(ErrorType::Technical, $report->fatalError()?->type);
+        self::assertCount(1, $report->configurationViolations());
+        self::assertSame('fields[0].steps[0].name', $report->configurationViolations()[0]->path);
+    }
+
+    public function testValidConfigurationLetsTheRowsBeProcessed(): void
+    {
+        $writer = new RecordingWriter();
+        $pipeline = $this->makePipeline($writer, configurationValidator: new DefaultConfigurationValidator());
+
+        $report = $pipeline->process($this->makeDataset([new IndexedRowMetadata(['a' => 'ok'], 0)]));
+
+        self::assertSame(1, $report->processedRows());
+        self::assertFalse($report->hasFatalError());
+        self::assertSame([], $report->configurationViolations());
+    }
+
+    private function makePipeline(RecordingWriter $writer, bool $strict = false, ?ConfigurationValidatorInterface $configurationValidator = null): DefaultPipeline
     {
         $registry = new FieldTransformerRegistry();
         $registry->add(new CallableFieldTransformer(static function (mixed $value): mixed {
@@ -180,6 +218,7 @@ final class DefaultPipelineTest extends TestCase
             writer: $writer,
             errorFactory: new DefaultErrorFactory(),
             strict: $strict,
+            configurationValidator: $configurationValidator,
         );
     }
 

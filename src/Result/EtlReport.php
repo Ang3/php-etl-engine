@@ -9,6 +9,7 @@
 
 namespace Ang3\Component\ETL\Result;
 
+use Ang3\Component\ETL\Configuration\ConfigurationViolation;
 use Ang3\Component\ETL\Error\EtlError;
 
 final class EtlReport
@@ -23,6 +24,11 @@ final class EtlReport
     private int $invalidRows = 0;
     private int $writtenRows = 0;
     private int $errorCount = 0;
+
+    /**
+     * @var list<ConfigurationViolation>
+     */
+    private array $configurationViolations = [];
 
     public function __construct(
         private readonly int $maxSampleErrors = 100,
@@ -48,6 +54,24 @@ final class EtlReport
     public function incrementWrittenRows(): void
     {
         ++$this->writtenRows;
+    }
+
+    /**
+     * @param list<ConfigurationViolation> $violations
+     */
+    public function setConfigurationViolations(array $violations): void
+    {
+        $this->configurationViolations = $violations;
+    }
+
+    /**
+     * Every violation found when the configuration was validated before processing (empty when it was valid).
+     *
+     * @return list<ConfigurationViolation>
+     */
+    public function configurationViolations(): array
+    {
+        return $this->configurationViolations;
     }
 
     public function addError(EtlError $error): void

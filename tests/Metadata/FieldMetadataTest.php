@@ -9,6 +9,7 @@
 
 namespace Ang3\Component\ETL\Tests\Metadata;
 
+use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\FieldTargetMetadata;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +30,16 @@ final class FieldMetadataTest extends TestCase
 
         self::assertFalse($field->isVirtual());
         self::assertTrue($field->hasTarget());
+    }
+
+    public function testStepsAreOptional(): void
+    {
+        $step = new ComponentMetadata('trim', ['characters' => ' ']);
+
+        self::assertSame([], (new FieldMetadata(reference: 'ref', type: 'string'))->steps);
+        self::assertFalse((new FieldMetadata(reference: 'ref', type: 'string'))->hasSteps());
+        self::assertTrue((new FieldMetadata(reference: 'ref', type: 'string', steps: [$step]))->hasSteps());
+        self::assertSame(['characters' => ' '], $step->options);
     }
 
     public function testGetOptionReturnsDefaultWhenMissing(): void

@@ -12,7 +12,8 @@ namespace Ang3\Component\ETL\Metadata;
 class FieldMetadata
 {
     /**
-     * @param array<string, mixed> $options
+     * @param array<string, mixed>    $options
+     * @param list<ComponentMetadata> $steps   ordered named transformations applied to the resolved value
      */
     public function __construct(
         public string $reference,
@@ -20,7 +21,13 @@ class FieldMetadata
         public ?FieldTargetMetadata $target = null,
         public ?FieldSourceMetadata $source = null,
         public array $options = [],
+        public array $steps = [],
     ) {
+    }
+
+    public function hasSteps(): bool
+    {
+        return [] !== $this->steps;
     }
 
     public function isVirtual(): bool

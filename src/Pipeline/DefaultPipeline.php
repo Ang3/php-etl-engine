@@ -9,6 +9,7 @@
 
 namespace Ang3\Component\ETL\Pipeline;
 
+use Ang3\Component\ETL\Contract\ConfigurationValidatorInterface;
 use Ang3\Component\ETL\Contract\ContextFactoryInterface;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\DatasetInterface;
@@ -21,7 +22,9 @@ use Ang3\Component\ETL\Contract\FieldProcessorInterface;
 use Ang3\Component\ETL\Contract\OutputRowFactoryInterface;
 use Ang3\Component\ETL\Contract\PipelineInterface;
 use Ang3\Component\ETL\Contract\WriterInterface;
+use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Error\EtlError;
+use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Result\EtlReport;
 use Ang3\Component\ETL\Result\ProcessedRow;
 
@@ -41,6 +44,7 @@ readonly class DefaultPipeline implements PipelineInterface
         private WriterInterface $writer,
         private ErrorFactoryInterface $errorFactory,
         private bool $strict = false,
+        private ?ConfigurationValidatorInterface $configurationValidator = null,
     ) {
     }
 
@@ -69,6 +73,10 @@ readonly class DefaultPipeline implements PipelineInterface
      */
     private function doProcess(DatasetInterface $dataset, EtlReport $report): void
     {
+        if (!$this->validateConfiguration($dataset, $report)) {
+            return;
+        }
+
         $fields = $dataset->getFields();
 
         foreach ($dataset->getRows() as $row) {
@@ -111,6 +119,39 @@ readonly class DefaultPipeline implements PipelineInterface
                 $report->addError($error);
             }
         }
+    }
+
+    /**
+     * Validates the definition before the first row: an invalid configuration is fatal and no row is processed.
+     *
+     * @return bool whether the pipeline can go on
+     *
+     * @internal
+     */
+    private function validateConfiguration(DatasetInterface $dataset, EtlReport $report): bool
+    {
+        if (null === $this->configurationValidator) {
+            return true;
+        }
+
+        $violations = $this->configurationValidator->validate(Definition::fromDataset($dataset));
+
+        if ([] === $violations) {
+            return true;
+        }
+
+        $exception = new InvalidConfigurationException($violations);
+        $report->setConfigurationViolations($violations);
+        $report->markFatal(new EtlError(
+            errorCode: $exception->errorCode(),
+            type: ErrorType::Technical,
+            stage: ErrorStage::Configuration,
+            message: $exception->getMessage(),
+            errorParameters: $exception->errorParameters(),
+            exceptionClass: $exception::class,
+        ));
+
+        return false;
     }
 
     /**
