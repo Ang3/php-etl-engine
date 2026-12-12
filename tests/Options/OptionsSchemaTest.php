@@ -74,7 +74,8 @@ final class OptionsSchemaTest extends TestCase
         yield 'list ok' => [OptionType::List, ['a', 'b'], true];
         yield 'list ko' => [OptionType::List, ['a' => 'b'], false];
         yield 'map ok' => [OptionType::Map, ['a' => 'b'], true];
-        yield 'map ko' => [OptionType::Map, ['a', 'b'], false];
+        yield 'map accepts numeric keys' => [OptionType::Map, [0 => 'a', 1 => 'b'], true];
+        yield 'map ko' => [OptionType::Map, 'a', false];
         yield 'mixed accepts anything' => [OptionType::Mixed, new \stdClass(), true];
     }
 

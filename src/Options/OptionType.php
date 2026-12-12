@@ -31,7 +31,9 @@ enum OptionType: string
     case List = 'list';
 
     /**
-     * An associative array with string keys, whose values may be typed with OptionDefinition::$itemType.
+     * A key-value array, whose values may be typed with OptionDefinition::$itemType.
+     *
+     * Any array is accepted, since PHP turns numeric string keys into integers.
      */
     case Map = 'map';
     case Mixed = 'mixed';

@@ -1,0 +1,53 @@
+<?php
+
+/*
+ * This file is part of package ang3/php-etl-engine
+ *
+ * This source file is subject to the MIT license that is bundled
+ * with this source code in the file LICENSE.
+ */
+
+namespace Ang3\Component\ETL\Transformer\Generic;
+
+use Ang3\Component\ETL\Contract\ContextInterface;
+use Ang3\Component\ETL\Contract\NamedFieldTransformerInterface;
+use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Options\OptionDefinition;
+use Ang3\Component\ETL\Options\OptionsSchema;
+use Ang3\Component\ETL\Options\OptionType;
+
+/**
+ * Replaces a missing value by a default one.
+ *
+ * "when": "null" (null only), "empty" (null, empty string or empty array) or "blank" (empty, or a whitespace-only string).
+ */
+final class DefaultValueTransformer implements NamedFieldTransformerInterface
+{
+    use GenericTransformerTrait;
+
+    public const NAME = 'default';
+
+    public function name(): string
+    {
+        return self::NAME;
+    }
+
+    public function optionsSchema(): OptionsSchema
+    {
+        return new OptionsSchema(
+            new OptionDefinition('value', required: true),
+            new OptionDefinition('when', OptionType::String, default: 'empty', allowedValues: ['null', 'empty', 'blank']),
+        );
+    }
+
+    public function transform(mixed $value, array $options, FieldMetadata $field, ContextInterface $context): mixed
+    {
+        $missing = match (self::stringOption($options, 'when')) {
+            'null' => null === $value,
+            'empty' => null === $value || '' === $value || [] === $value,
+            default => null === $value || [] === $value || (\is_string($value) && '' === trim(StringHelper::normalizeSpaces($value))),
+        };
+
+        return $missing ? $options['value'] : $value;
+    }
+}

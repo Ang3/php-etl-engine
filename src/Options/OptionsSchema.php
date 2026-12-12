@@ -188,7 +188,8 @@ final readonly class OptionsSchema
             OptionType::Float, OptionType::Number => \is_int($value) || \is_float($value),
             OptionType::Bool => \is_bool($value),
             OptionType::List => \is_array($value) && array_is_list($value),
-            OptionType::Map => \is_array($value) && [] === array_filter(array_keys($value), static fn (int|string $key): bool => !\is_string($key)),
+            // PHP turns numeric string keys into integers (e.g. a decoded JSON object {"0": "a"} becomes a list)
+            OptionType::Map => \is_array($value),
             OptionType::Mixed => true,
         };
     }

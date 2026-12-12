@@ -14,6 +14,12 @@ enum EtlErrorCode: string
     case MissingRequiredField = 'missing_required_field';
     case InvalidFieldValue = 'invalid_field_value';
     case UnsupportedFieldValue = 'unsupported_field_value';
+    case InvalidNumber = 'invalid_number';
+    case InvalidDate = 'invalid_date';
+    case InvalidBoolean = 'invalid_boolean';
+    case UnmappedValue = 'unmapped_value';
+    case PatternMismatch = 'pattern_mismatch';
+    case MissingTemplateValue = 'missing_template_value';
 
     case InvalidConfiguration = 'invalid_configuration';
     case UnknownComponent = 'unknown_component';

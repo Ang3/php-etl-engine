@@ -16,6 +16,11 @@ final class InvalidFieldValueException extends ValidationEtlException
 {
     use ValueStringifierTrait;
 
+    /**
+     * @param array<string, scalar|null> $appCodeParameters
+     * @param EtlErrorCode               $errorCode         a more specific code than InvalidFieldValue (e.g. InvalidDate)
+     * @param array<string, scalar|null> $details           structured details added to the error parameters (e.g. the expected format)
+     */
     public function __construct(
         private readonly FieldMetadata $field,
         private readonly mixed $value,
@@ -23,18 +28,20 @@ final class InvalidFieldValueException extends ValidationEtlException
         array $appCodeParameters = [],
         ?string $message = null,
         ?\Throwable $previous = null,
+        EtlErrorCode $errorCode = EtlErrorCode::InvalidFieldValue,
+        array $details = [],
     ) {
         parent::__construct(
             message: $message ?? sprintf(
                 'Invalid value for field "%s".',
                 $field->reference,
             ),
-            errorCode: EtlErrorCode::InvalidFieldValue,
+            errorCode: $errorCode,
             errorParameters: [
                 'field' => $field->reference,
                 'type' => $field->type,
                 'value' => self::stringifyValue($value),
-            ],
+            ] + $details,
             appCode: $appCode,
             appCodeParameters: $appCodeParameters,
             previous: $previous,
