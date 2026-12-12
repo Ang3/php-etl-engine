@@ -33,6 +33,9 @@ $engine = PipelineBuilder::create()
 | `ignoreAccents`      | `true`  | Comparaison insensible aux accents.                |
 | `separatorsAsSpaces` | `false` | `_`, `-` et `.` comptent comme des espaces.        |
 
+La même recherche s'applique partout où une colonne est lue par son nom : sources des champs, filtres et conditions de
+ligne, validateurs, modèles (via la lecture « intelligente » du contexte).
+
 **Une ambiguïté n'est jamais tranchée en silence** : quand un candidat correspond à plusieurs colonnes une fois normalisé
 (par exemple `Name` et `NAME`), la valeur n'est pas lue et la ligne reçoit une erreur `ambiguous_column`.
 

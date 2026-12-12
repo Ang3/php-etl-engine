@@ -63,8 +63,10 @@ Chaque composant reçoit le `ContextInterface` de la ligne en cours. Il donne ac
 
 - `input()` / `getInput()` — la ligne d'entrée brute ;
 - `output()` / `getOutput()` / `set()` — la ligne de sortie en construction ;
-- `get()` — une lecture « intelligente » : cache de la ligne, puis sortie, puis entrée (ainsi `{reference}` dans un
-  modèle lit la valeur traitée si elle existe, sinon la colonne brute) ;
+- `get()` / `has()` — une lecture « intelligente » : cache de la ligne, puis sortie, puis entrée — par son nom exact,
+  sinon avec la [recherche tolérante des colonnes](data-structure.md) (ainsi `{reference}` dans un modèle lit la valeur
+  traitée si elle existe, sinon la colonne brute, et un filtre de ligne trouve `Order ID` même si la colonne s'appelle
+  `ORDER ID`) ;
 - `remember()` / `recall()` — un cache propre à la ligne, par exemple pour une recherche coûteuse partagée par plusieurs champs ;
 - `getOption()` — les [options d'exécution](getting-started.md#options-dexécution) ;
 - `rowIndex()` / `sourceLineNumber()` — la position de la ligne, pour les rapports d'erreurs ;

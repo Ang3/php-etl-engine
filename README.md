@@ -11,14 +11,26 @@ and with a constant memory footprint, whatever the number of rows.
 Pipelines are **driven by configuration**: each field declares where its value comes from, a chain of named
 transformations with options, and where it goes. The configuration is validated before the first row.
 
+Features
+--------
+
+  * **Generic transformers** built for dirty data: `clean`, `case`, `default`, `constant`, `map`, `regex_extract`,
+    `regex_replace`, `number` (exact, any notation), `boolean`, `date` (formats, timezones, spreadsheet serials) and
+    `template` — plus your own, and reusable presets.
+  * **Row filters and validators**, one row at a time: blank or total lines, business exclusions, conditional required
+    values, comparisons.
+  * **Tolerant column lookup** (case, spacing, accents) and **validation of the data structure** before the first row,
+    with suggestions for the missing columns — usable on its own.
+  * **Streaming**: rows are read, processed and written one at a time; batch writers; progress observers.
+  * **Actionable report**: errors by code, field and stage, invalid rows by code, skipped rows by reason, invalid ratio.
+  * **No dependency** beyond PHP 8.2.
+
 Installation
 ------------
 
 ```bash
 composer require ang3/php-etl-engine
 ```
-
-Requires PHP >= 8.2. No other dependency.
 
 Usage
 -----
@@ -44,16 +56,15 @@ $engine = PipelineBuilder::create()->writer($myWriter)->buildEngine();
 $report = $engine->process(Dataset::fromArrays($fields, $rows));
 ```
 
-Generic transformers are included: `clean`, `case`, `default`, `constant`, `map`, `regex_extract`, `regex_replace`,
-`number`, `boolean`, `date` and `template`. Write your own by implementing `FieldTransformerInterface`.
-
 Documentation
 -------------
 
-The cookbook covers everything, from the first pipeline to large datasets:
+The cookbook covers everything, from the first pipeline to large datasets and complete recipes:
 
   * 🇬🇧 [English](docs/en/index.md)
   * 🇫🇷 [Français](docs/fr/index.md)
+
+See the [changelog](CHANGELOG.md) for the history of the changes.
 
 Resources
 ---------

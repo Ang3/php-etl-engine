@@ -43,3 +43,5 @@ lookup cache must be bounded).
 
 **With Doctrine**, avoid the ORM for the staging writes (use DBAL bulk inserts), or clear the entity manager after each
 batch.
+
+Next: [Recipes](recipes.md)

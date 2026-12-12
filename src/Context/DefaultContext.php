@@ -9,12 +9,14 @@
 
 namespace Ang3\Component\ETL\Context;
 
+use Ang3\Component\ETL\Contract\ColumnResolverInterface;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Contract\MutableRowInterface;
 use Ang3\Component\ETL\Contract\PositionedRowInterface;
 use Ang3\Component\ETL\Contract\RowInterface;
 use Ang3\Component\ETL\Exception\MissingContextValueException;
+use Ang3\Component\ETL\Metadata\FieldSourceMetadata;
 
 class DefaultContext implements ContextInterface
 {
@@ -24,13 +26,15 @@ class DefaultContext implements ContextInterface
     private array $cache = [];
 
     /**
-     * @param array<string, mixed> $options options of the run
+     * @param array<string, mixed>         $options        options of the run
+     * @param ColumnResolverInterface|null $columnResolver tolerant lookup of the input columns, used by get() and has()
      */
     public function __construct(
         private readonly DatasetInterface $dataset,
         private readonly RowInterface $input,
         private readonly MutableRowInterface $output,
         private readonly array $options = [],
+        private readonly ?ColumnResolverInterface $columnResolver = null,
     ) {
     }
 
@@ -105,14 +109,25 @@ class DefaultContext implements ContextInterface
             return $this->getInput($key);
         }
 
-        return $default;
+        $column = $this->resolveColumn($key);
+
+        return null === $column ? $default : $this->getInput($column);
     }
 
     public function has(string $key): bool
     {
         return $this->hasCached($key)
             || $this->hasOutput($key)
-            || $this->hasInput($key);
+            || $this->hasInput($key)
+            || null !== $this->resolveColumn($key);
+    }
+
+    /**
+     * The input column matching a name with the tolerant lookup rules (case, spacing, accents...), if any.
+     */
+    private function resolveColumn(string $key): ?string
+    {
+        return $this->columnResolver?->resolve(new FieldSourceMetadata($key), $this);
     }
 
     public function set(string $key, mixed $value): void

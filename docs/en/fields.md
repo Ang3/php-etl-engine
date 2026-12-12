@@ -63,8 +63,9 @@ Every component receives the `ContextInterface` of the current row. It gives acc
 
 - `input()` / `getInput()` — the raw input row;
 - `output()` / `getOutput()` / `set()` — the output row being built;
-- `get()` — a smart getter: per-row cache, then output, then input (so `{reference}` in a template reads the processed
-  value when it exists, the raw column otherwise);
+- `get()` / `has()` — a smart getter: per-row cache, then output, then input — by its exact name, else with the
+  tolerant [column lookup](data-structure.md) (so `{reference}` in a template reads the processed value when it exists,
+  the raw column otherwise, and a row filter finds `Order ID` even if the column is named `ORDER ID`);
 - `remember()` / `recall()` — a per-row cache, e.g. for an expensive lookup shared by several fields;
 - `getOption()` — the [run options](getting-started.md#run-options);
 - `rowIndex()` / `sourceLineNumber()` — the position of the row, for error reports;

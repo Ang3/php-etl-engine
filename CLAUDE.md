@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-PHP ETL Abstraction Layer (`ang3/php-etl-engine`), namespace `Ang3\Component\ETL\`. Requires PHP >= 8.2. This is a library (composer `type: component`), not an application — there is no entrypoint to run, only the source under `src/`.
+Configuration-driven ETL engine (`ang3/php-etl-engine`), namespace `Ang3\Component\ETL\`. Requires PHP >= 8.2. This is a library (composer `type: component`), not an application — there is no entrypoint to run, only the source under `src/`.
 
 ## Language
 
@@ -72,7 +72,7 @@ A column is a key of the input rows, whatever the source (never assume a file). 
 
 ### Context and rows
 
-`ContextInterface` (`DefaultContext`) is the per-row state: dataset, input, output, position, smart getter (`get()`: cache → output → input), per-row cache (`remember`/`recall`) and run options (`getOption`). `RowMetadata` (mutable, `ArrayAccess`), `IndexedRowMetadata` (immutable, positioned), `ArrayRowIterator`, `Dataset` (with `fromArrays()`, lazy) and `CallbackWriter` are ready-to-use helpers.
+`ContextInterface` (`DefaultContext`) is the per-row state: dataset, input, output, position, smart getter (`get()`/`has()`: cache → output → exact input → tolerant column lookup through the column resolver given by `DefaultContextFactory`), per-row cache (`remember`/`recall`) and run options (`getOption`). `RowMetadata` (mutable, `ArrayAccess`), `IndexedRowMetadata` (immutable, positioned), `ArrayRowIterator`, `Dataset` (with `fromArrays()`, lazy) and `CallbackWriter` are ready-to-use helpers.
 
 ### Error handling
 
@@ -80,7 +80,7 @@ Exceptions extend `EtlException` (`EtlErrorCode`, structured `errorParameters`, 
 
 ### Documentation
 
-The cookbook lives in `docs/en/` (default) and `docs/fr/` (same pages, same code samples). Update both languages whenever the public behavior changes; the getting started example is covered by `tests/Documentation/GettingStartedTest.php`.
+The cookbook lives in `docs/en/` (default) and `docs/fr/` (same pages, same code samples). Update both languages whenever the public behavior changes; the getting started example and the main recipe are covered by `tests/Documentation/`. Record every user-facing change in `CHANGELOG.md`. Examples stay generic: no vocabulary from a consumer's business domain.
 
 ## Code style
 

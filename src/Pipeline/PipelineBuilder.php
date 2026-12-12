@@ -64,7 +64,7 @@ final class PipelineBuilder
     private ?StructureValidatorInterface $structureValidator = null;
     private bool $unknownColumnsAsErrors = false;
     private bool $failOnStructureErrors = true;
-    private ContextFactoryInterface $contextFactory;
+    private ?ContextFactoryInterface $contextFactory = null;
     private OutputRowFactoryInterface $outputRowFactory;
     private ErrorFactoryInterface $errorFactory;
     private bool $stopOnWriteError = false;
@@ -80,7 +80,6 @@ final class PipelineBuilder
         $this->rowFilters = GenericRowFilters::registry();
         $this->rowValidators = GenericRowValidators::registry();
         $this->columnMatcher = new ColumnMatcher();
-        $this->contextFactory = new DefaultContextFactory();
         $this->outputRowFactory = new DefaultOutputRowFactory();
         $this->errorFactory = new DefaultErrorFactory();
     }
@@ -292,13 +291,16 @@ final class PipelineBuilder
             throw new \LogicException('A writer is required to build a pipeline.');
         }
 
+        // The same column lookup for the field sources and the context (row filters, validators, templates...)
+        $columnResolver = $this->columnResolver ?? new NormalizingColumnResolver($this->columnMatcher);
+
         return new DefaultPipeline(
             configurationValidator: new DefaultConfigurationValidator($this->transformers, $this->rowFilters, $this->rowValidators),
             structureValidator: $this->getStructureValidator(),
-            fieldProcessor: new DefaultFieldProcessor(new DefaultFieldValueResolver($this->columnResolver ?? new NormalizingColumnResolver($this->columnMatcher)), $this->transformers),
+            fieldProcessor: new DefaultFieldProcessor(new DefaultFieldValueResolver($columnResolver), $this->transformers),
             rowRulesProcessor: new DefaultRowRulesProcessor($this->rowFilters, $this->rowValidators),
             writer: $this->writer,
-            contextFactory: $this->contextFactory,
+            contextFactory: $this->contextFactory ?? new DefaultContextFactory($columnResolver),
             outputRowFactory: $this->outputRowFactory,
             errorFactory: $this->errorFactory,
             observers: $this->observers,

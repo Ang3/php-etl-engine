@@ -46,3 +46,5 @@ propriétés (un cache de recherche doit être borné).
 
 **Avec Doctrine**, évitez l'ORM pour les écritures en staging (utilisez des insertions groupées DBAL), ou videz
 l'entity manager après chaque lot.
+
+Suite : [Recettes](recipes.md)

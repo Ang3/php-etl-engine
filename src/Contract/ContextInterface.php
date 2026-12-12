@@ -44,7 +44,8 @@ interface ContextInterface
     public function hasOutput(string $key): bool;
 
     /**
-     * Smart getter: the per-row cache first, then the output (already processed fields), then the raw input.
+     * Smart getter: the per-row cache first, then the output (already processed fields), then the raw input — by its
+     * exact name, else with the tolerant lookup of the columns (case, spacing, accents...), like the field sources.
      */
     public function get(string $key, mixed $default = null): mixed;
 

@@ -1,8 +1,8 @@
 {
   "name": "ang3/php-etl-engine",
   "type": "component",
-  "description": "PHP ETL Abstraction Layer",
-  "keywords": ["php", "etl", "layer"],
+  "description": "Configuration-driven ETL engine normalizing data row by row, with a constant memory footprint",
+  "keywords": ["php", "etl", "normalization", "data", "import", "pipeline", "transformation", "validation", "staging"],
   "license": "MIT",
   "authors": [
     {

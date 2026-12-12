@@ -14,6 +14,7 @@ use Ang3\Component\ETL\Contract\DatasetInterface;
 use Ang3\Component\ETL\Exception\MissingContextValueException;
 use Ang3\Component\ETL\Metadata\IndexedRowMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
+use Ang3\Component\ETL\Resolver\NormalizingColumnResolver;
 use PHPUnit\Framework\TestCase;
 
 final class DefaultContextTest extends TestCase
@@ -145,6 +146,23 @@ final class DefaultContextTest extends TestCase
         $context = new DefaultContext($this->createStub(DatasetInterface::class), new RowMetadata(['key' => 'value']), new RowMetadata());
 
         self::assertSame('value', $context->getRequired('key'));
+    }
+
+    public function testSmartGetterFallsBackOnTheTolerantColumnLookup(): void
+    {
+        $input = new RowMetadata(["\u{FEFF}Order ID" => 'A-1', 'Total' => 10]);
+        $context = new DefaultContext($this->createStub(DatasetInterface::class), $input, new RowMetadata(), [], new NormalizingColumnResolver());
+
+        self::assertTrue($context->has('order id'));
+        self::assertSame('A-1', $context->get('order id'));
+        self::assertSame(10, $context->get('TOTAL'));
+        self::assertFalse($context->has('missing'));
+        self::assertSame('fallback', $context->get('missing', 'fallback'));
+        // The raw accessors stay exact
+        self::assertNull($context->getInput('order id'));
+
+        $exact = new DefaultContext($this->createStub(DatasetInterface::class), $input, new RowMetadata());
+        self::assertNull($exact->get('order id'));
     }
 
     public function testGetRequiredThrowsWhenMissing(): void

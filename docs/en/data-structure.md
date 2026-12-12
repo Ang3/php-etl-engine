@@ -31,6 +31,9 @@ $engine = PipelineBuilder::create()
 | `ignoreAccents`      | `true`  | Accent-insensitive comparison.                |
 | `separatorsAsSpaces` | `false` | `_`, `-` and `.` count as spaces.             |
 
+The same lookup applies wherever a column is read by name: field sources, row filters and conditions, validators,
+templates (through the context smart getter).
+
 **Ambiguity is never resolved silently**: when a candidate matches several columns once normalized (e.g. `Name` and
 `NAME`), the value is not read and the row gets an `ambiguous_column` error.
 

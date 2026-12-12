@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "99d30516b244dc25bd49de52266bfd17",
+    "content-hash": "32ad3fbaede0fd2f3024bb1e71c55f5b",
     "packages": [
         {
             "name": "webmozart/assert",
