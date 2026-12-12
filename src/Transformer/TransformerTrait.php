@@ -29,7 +29,7 @@ trait TransformerTrait
      *
      * @throws UnsupportedFieldValueException
      */
-    private function stringify(mixed $value, FieldMetadata $field): string
+    protected function stringify(mixed $value, FieldMetadata $field): string
     {
         return match (true) {
             \is_string($value) => $value,
@@ -43,7 +43,7 @@ trait TransformerTrait
     /**
      * @param array<string, scalar|null> $details
      */
-    private function invalid(FieldMetadata $field, mixed $value, EtlErrorCode $code, string $message, array $details = []): InvalidFieldValueException
+    protected function invalid(FieldMetadata $field, mixed $value, EtlErrorCode $code, string $message, array $details = []): InvalidFieldValueException
     {
         return new InvalidFieldValueException(
             field: $field,
@@ -57,7 +57,7 @@ trait TransformerTrait
     /**
      * @param array<string, mixed> $options
      */
-    private static function boolOption(array $options, string $name): bool
+    protected static function boolOption(array $options, string $name): bool
     {
         \assert(\is_bool($options[$name] ?? null));
 
@@ -67,7 +67,7 @@ trait TransformerTrait
     /**
      * @param array<string, mixed> $options
      */
-    private static function stringOption(array $options, string $name): string
+    protected static function stringOption(array $options, string $name): string
     {
         \assert(\is_string($options[$name] ?? null));
 
@@ -77,7 +77,7 @@ trait TransformerTrait
     /**
      * @param array<string, mixed> $options
      */
-    private static function nullableStringOption(array $options, string $name): ?string
+    protected static function nullableStringOption(array $options, string $name): ?string
     {
         $value = $options[$name] ?? null;
         \assert(null === $value || \is_string($value));
@@ -88,7 +88,7 @@ trait TransformerTrait
     /**
      * @param array<string, mixed> $options
      */
-    private static function intOption(array $options, string $name): int
+    protected static function intOption(array $options, string $name): int
     {
         \assert(\is_int($options[$name] ?? null));
 
@@ -98,7 +98,7 @@ trait TransformerTrait
     /**
      * @param array<string, mixed> $options
      */
-    private static function nullableIntOption(array $options, string $name): ?int
+    protected static function nullableIntOption(array $options, string $name): ?int
     {
         $value = $options[$name] ?? null;
         \assert(null === $value || \is_int($value));
@@ -109,7 +109,7 @@ trait TransformerTrait
     /**
      * @param array<string, mixed> $options
      */
-    private static function nullableNumberOption(array $options, string $name): int|float|null
+    protected static function nullableNumberOption(array $options, string $name): int|float|null
     {
         $value = $options[$name] ?? null;
         \assert(null === $value || \is_int($value) || \is_float($value));
@@ -122,7 +122,7 @@ trait TransformerTrait
      *
      * @return list<string>
      */
-    private static function stringListOption(array $options, string $name): array
+    protected static function stringListOption(array $options, string $name): array
     {
         $value = $options[$name] ?? [];
         \assert(\is_array($value));
@@ -135,7 +135,7 @@ trait TransformerTrait
      *
      * @return array<array-key, mixed>
      */
-    private static function mapOption(array $options, string $name): array
+    protected static function mapOption(array $options, string $name): array
     {
         $value = $options[$name] ?? [];
         \assert(\is_array($value));
@@ -148,7 +148,7 @@ trait TransformerTrait
      *
      * @return \Closure(mixed): (string|null)
      */
-    private static function regexValidator(): \Closure
+    protected static function regexValidator(): \Closure
     {
         return static fn (mixed $value): ?string => \is_string($value) && false === @preg_match($value, '')
             ? sprintf('The regular expression "%s" is invalid.', $value)
@@ -160,7 +160,7 @@ trait TransformerTrait
      *
      * @return \Closure(mixed): (string|null)
      */
-    private static function timezoneValidator(): \Closure
+    protected static function timezoneValidator(): \Closure
     {
         return static function (mixed $value): ?string {
             if (!\is_string($value)) {
