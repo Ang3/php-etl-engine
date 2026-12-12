@@ -61,6 +61,7 @@ final class RowRulesTest extends TestCase
         self::assertSame(0, $report->invalidRows());
         self::assertSame(0, $report->errorCount());
         self::assertSame(3, $report->writtenRows());
+        self::assertSame(['blank_row' => 1, 'total_line' => 1], $report->skippedRowCountsByReason());
 
         [$valid, $blank, $total] = $this->writer->written;
         self::assertSame(1250, $valid->output->get('amount'));
@@ -114,6 +115,12 @@ final class RowRulesTest extends TestCase
 
         self::assertSame(1, $report->validRows());
         self::assertSame(2, $report->invalidRows());
+        self::assertSame(['row_validation_failed' => 1, 'invalid_number' => 1], $report->invalidRowCountsByCode());
+        self::assertSame(['row_validation_failed' => 3, 'invalid_number' => 1], $report->errorCountsByCode());
+        self::assertSame(['amount' => 1], $report->errorCountsByField());
+        self::assertSame(['row_validation' => 3, 'field_transformation' => 1], $report->errorCountsByStage());
+        self::assertEqualsWithDelta(2 / 3, $report->invalidRatio(), 0.0001);
+        self::assertNotNull($report->duration());
 
         $errors = $this->writer->written[1]->errors;
         self::assertCount(3, $errors);

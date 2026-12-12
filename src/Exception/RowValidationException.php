@@ -9,12 +9,13 @@
 
 namespace Ang3\Component\ETL\Exception;
 
+use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 
 /**
  * Thrown by a row validator when a row breaks a rule involving several values.
  */
-final class RowValidationException extends ValidationEtlException
+final class RowValidationException extends ValidationEtlException implements StagedExceptionInterface
 {
     /**
      * @param list<string>               $fields            references of the values involved
@@ -54,5 +55,10 @@ final class RowValidationException extends ValidationEtlException
     public function validator(): ?string
     {
         return $this->validator;
+    }
+
+    public function stage(): ErrorStage
+    {
+        return ErrorStage::RowValidation;
     }
 }

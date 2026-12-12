@@ -31,24 +31,46 @@ Build user-facing, translated messages from `errorCode` + `errorParameters` (or 
 
 ## The report
 
-`EtlReport` is returned by `Engine::process()`:
+`EtlReport` is returned by `Engine::process()`. Every counter is bounded by the number of distinct codes, fields or
+reasons — never by the number of rows.
 
-- counters: `processedRows()`, `validRows()`, `invalidRows()`, `skippedRows()`, `writtenRows()`, `errorCount()`;
-- `sampleErrors()`: the first errors (100 by default), to keep the memory bounded;
-- `hasFatalError()` / `fatalError()`;
-- `configurationViolations()`: the violations when the configuration was invalid.
+| Method                         | Content                                                                            |
+|--------------------------------|------------------------------------------------------------------------------------|
+| `processedRows()`              | Rows read from the source.                                                         |
+| `validRows()` / `invalidRows()` / `skippedRows()` | Rows by status.                                                 |
+| `writtenRows()`                | Rows accepted by the writer (a batch writer may not have flushed them yet).        |
+| `invalidRatio()`               | Invalid rows among the rows which were not skipped, between 0 and 1.               |
+| `errorCount()`                 | Number of errors (a row may have several).                                         |
+| `errorCountsByCode()`          | Errors by code, e.g. `['invalid_date' => 12, 'invalid_number' => 3]`.              |
+| `errorCountsByField()`         | Errors by field, for the errors related to a field.                                |
+| `errorCountsByStage()`         | Errors by stage.                                                                   |
+| `errorCountsByType()`          | Errors by type: `validation` (the data) and `technical`.                           |
+| `errorCountsByAppCode()`       | Errors by application code, for the errors carrying one.                           |
+| `invalidRowCountsByCode()`     | Invalid rows by code: a row counts once per distinct code.                         |
+| `skippedRowCountsByReason()`   | Skipped rows by skip reason code.                                                  |
+| `sampleErrors()`               | The first errors (100 by default: `new EtlReport(maxSampleErrors: ...)`).          |
+| `hasFatalError()` / `fatalError()` | Whether the run was aborted, and why.                                          |
+| `configurationViolations()`    | The violations when the configuration was invalid.                                 |
+| `startedAt()` / `finishedAt()` / `duration()` | When the run started and finished, its duration in seconds.         |
 
 The report is not a persistence mechanism: **store every error from your writer** (each `ProcessedRow` carries its
 errors), e.g. in the staging table, to build complete rejection reports.
+
+### Deciding what to do with a run
 
 ```php
 $report = $engine->process($dataset);
 
 if ($report->hasFatalError()) {
-    // nothing or not everything was processed: configuration or source problem
+    // nothing or not everything was processed: configuration, source or writer problem
+} elseif (($report->errorCountsByType()['technical'] ?? 0) > 0) {
+    // a component failed: investigate before going further
+} elseif ($report->invalidRatio() > 0.05) {
+    // too many invalid rows (above 5 %): reject the file, with the details per code
+    $details = $report->invalidRowCountsByCode(); // e.g. ['invalid_date' => 120, 'missing_required_field' => 8]
+} else {
+    // acceptable: the invalid rows are excluded, the valid ones go on
 }
-
-$errorRate = $report->processedRows() > 0 ? $report->invalidRows() / $report->processedRows() : 0;
 ```
 
 Next: [Large datasets](large-datasets.md)

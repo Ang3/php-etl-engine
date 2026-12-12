@@ -9,13 +9,14 @@
 
 namespace Ang3\Component\ETL\Exception;
 
+use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 /**
  * Thrown when the value of a field has a type a transformer cannot handle (e.g. an array where a string is expected).
  */
-final class UnsupportedFieldValueException extends ValidationEtlException
+final class UnsupportedFieldValueException extends ValidationEtlException implements StagedExceptionInterface
 {
     /**
      * @param string                     $expected          human-readable description of the expected value (e.g. "a scalar value")
@@ -62,5 +63,10 @@ final class UnsupportedFieldValueException extends ValidationEtlException
     public function expected(): string
     {
         return $this->expected;
+    }
+
+    public function stage(): ErrorStage
+    {
+        return ErrorStage::FieldTransformation;
     }
 }

@@ -9,13 +9,14 @@
 
 namespace Ang3\Component\ETL\Exception;
 
+use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 /**
  * Thrown when the value of a field is invalid (e.g. a malformed date or number).
  */
-final class InvalidFieldValueException extends ValidationEtlException
+final class InvalidFieldValueException extends ValidationEtlException implements StagedExceptionInterface
 {
     use ValueStringifierTrait;
 
@@ -55,5 +56,10 @@ final class InvalidFieldValueException extends ValidationEtlException
     public function value(): mixed
     {
         return $this->value;
+    }
+
+    public function stage(): ErrorStage
+    {
+        return ErrorStage::FieldTransformation;
     }
 }

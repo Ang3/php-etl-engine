@@ -9,13 +9,14 @@
 
 namespace Ang3\Component\ETL\Exception;
 
+use Ang3\Component\ETL\Contract\Enum\ErrorStage;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 /**
  * Thrown when a required field finds none of its source columns in the input row.
  */
-final class MissingRequiredFieldValueException extends ValidationEtlException
+final class MissingRequiredFieldValueException extends ValidationEtlException implements StagedExceptionInterface
 {
     /**
      * @param array<string, scalar|null> $appCodeParameters
@@ -49,5 +50,10 @@ final class MissingRequiredFieldValueException extends ValidationEtlException
     public function sourceKey(): ?string
     {
         return $this->sourceKey;
+    }
+
+    public function stage(): ErrorStage
+    {
+        return ErrorStage::FieldResolution;
     }
 }

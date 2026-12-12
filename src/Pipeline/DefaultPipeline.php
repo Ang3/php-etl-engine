@@ -68,6 +68,7 @@ readonly class DefaultPipeline implements PipelineInterface
     public function process(DatasetInterface $dataset, array $options = []): EtlReport
     {
         $report = new EtlReport();
+        $report->markStarted();
         $this->notify($report, static fn (PipelineObserverInterface $observer) => $observer->onStart($dataset, $options));
 
         try {
@@ -76,6 +77,7 @@ readonly class DefaultPipeline implements PipelineInterface
             $report->markFatal(self::technicalError($e, ErrorStage::Pipeline, EtlErrorCode::UnexpectedError));
         }
 
+        $report->markFinished();
         $this->notify($report, static fn (PipelineObserverInterface $observer) => $observer->onFinish($report));
 
         return $report;
@@ -155,8 +157,8 @@ readonly class DefaultPipeline implements PipelineInterface
         };
 
         match ($status) {
-            RowStatus::Skipped => $report->incrementSkippedRows(),
-            RowStatus::Invalid => $report->incrementInvalidRows(),
+            RowStatus::Skipped => $report->incrementSkippedRows($skipReason),
+            RowStatus::Invalid => $report->incrementInvalidRows($errors),
             RowStatus::Valid => $report->incrementValidRows(),
         };
 
