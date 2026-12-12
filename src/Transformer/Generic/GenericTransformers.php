@@ -34,6 +34,22 @@ final class GenericTransformers
             new BooleanTransformer(),
             new DateTransformer(),
             new TemplateTransformer(),
+            new EmailTransformer(),
+            new IbanTransformer(),
+            new BicTransformer(),
+            new UrlTransformer(),
+            new UuidTransformer(),
+            new CountryTransformer(),
+            new CurrencyTransformer(),
+            new SplitTransformer(),
+            new CoalesceTransformer(),
+            new TruncateTransformer(),
+            new PadTransformer(),
+            new ReplaceTransformer(),
+            new AsciiTransformer(),
+            new KeepCharactersTransformer(),
+            new JsonTransformer(),
+            new HashTransformer(),
         ];
     }
 

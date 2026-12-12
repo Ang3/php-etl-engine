@@ -21,6 +21,22 @@ portant un code dédié et des paramètres structurés (`transformer`, `value`, 
 | [`boolean`](#boolean)             | Lire un booléen                                      |
 | [`date`](#date)                   | Lire une date, une date-heure ou une heure           |
 | [`template`](#template)           | Composer un texte à partir d'autres valeurs          |
+| [`email`](#email)                 | Nettoyer et valider des adresses email               |
+| [`iban`](#iban)                   | Nettoyer et valider un IBAN                          |
+| [`bic`](#bic)                     | Nettoyer et valider un BIC                           |
+| [`url`](#url)                     | Nettoyer et valider une URL                          |
+| [`uuid`](#uuid)                   | Nettoyer et valider un UUID                          |
+| [`country`](#country)             | Code pays ISO 3166-1                                 |
+| [`currency`](#currency)           | Code devise ISO 4217                                 |
+| [`split`](#split)                 | Découper un texte                                    |
+| [`coalesce`](#coalesce)           | Première valeur renseignée parmi plusieurs           |
+| [`truncate`](#truncate)           | Limiter la longueur d'un texte                       |
+| [`pad`](#pad)                     | Compléter une valeur jusqu'à une longueur minimale   |
+| [`replace`](#replace)             | Remplacer des sous-chaînes                           |
+| [`ascii`](#ascii)                 | Translittérer en ASCII                               |
+| [`keep_characters`](#keep_characters) | Ne garder que les chiffres, les lettres…         |
+| [`json`](#json)                   | Décoder ou encoder du JSON                           |
+| [`hash`](#hash)                   | Hacher une valeur                                    |
 
 ---
 
@@ -221,6 +237,188 @@ Un marqueur désigne n'importe quelle clé du contexte : un champ traité avant 
 Utilisez `{{` et `}}` pour des accolades littérales.
 
 Erreurs : `missing_template_value`, `unsupported_field_value`.
+
+## email
+
+Retire les décorations (`mailto:`, nom affiché `John Doe <john@example.com>`, chevrons, guillemets, ponctuation, espaces
+Unicode) et valide avec le filtre de PHP. Aucune vérification DNS : un appel réseau par ligne n'a pas sa place dans un ETL.
+
+| Option          | Type         | Défaut                   | Description                                                                  |
+|-----------------|--------------|--------------------------|------------------------------------------------------------------------------|
+| `lowercase`     | string       | `all`                    | `all`, `domain` (la partie locale est conservée) ou `none`.                  |
+| `allow_unicode` | bool         | `true`                   | Accepter les adresses internationalisées (domaines contrôlés en ASCII avec ext-intl). |
+| `multiple`      | string       | `error`                  | Plusieurs adresses dans une valeur : `error`, `first` ou `list` (renvoie une liste). |
+| `separators`    | list<string> | `[";", ",", " ", "\|"]`  | Séparateurs entre plusieurs adresses.                                        |
+| `on_invalid`    | string       | `error`                  | `error`, `null` ou `pass` (la valeur nettoyée).                              |
+
+Erreurs : `invalid_email`.
+
+## iban
+
+Nettoie (espaces, tirets, points, préfixe `IBAN`, casse) et valide (ISO 13616) : structure, longueur du pays (registre
+IBAN) et clé de contrôle (modulo 97, calculé sans extension).
+
+| Option       | Type         | Défaut    | Description                                            |
+|--------------|--------------|-----------|--------------------------------------------------------|
+| `countries`  | list<string> | `[]`      | Pays acceptés (tous par défaut).                       |
+| `format`     | string       | `compact` | `compact` ou `print` (groupes de quatre caractères).   |
+| `on_invalid` | string       | `error`   | `error`, `null` ou `pass` (la valeur nettoyée).        |
+
+Erreurs : `invalid_iban`, avec le motif (`reason` : structure, pays, longueur ou clé) dans les paramètres.
+
+## bic
+
+Nettoie (espaces, préfixe `BIC` / `SWIFT`, casse) et valide (ISO 9362, 8 ou 11 caractères).
+
+| Option       | Type         | Défaut  | Description                                                                      |
+|--------------|--------------|---------|----------------------------------------------------------------------------------|
+| `countries`  | list<string> | `[]`    | Pays acceptés.                                                                   |
+| `length`     | string       | `keep`  | `keep`, `8` (l'agence `XXX` du siège est retirée) ou `11` (complété par `XXX`).  |
+| `on_invalid` | string       | `error` | `error`, `null` ou `pass`.                                                       |
+
+Erreurs : `invalid_bic`.
+
+## url
+
+| Option           | Type         | Défaut              | Description                                                  |
+|------------------|--------------|---------------------|--------------------------------------------------------------|
+| `default_scheme` | string\|null | `https`             | Protocole ajouté à une valeur qui n'en a pas (null pour l'exiger). |
+| `schemes`        | list<string> | `["http", "https"]` | Protocoles acceptés.                                         |
+| `lowercase_host` | bool         | `true`              | Mettre le protocole et l'hôte en minuscules (jamais le chemin). |
+| `on_invalid`     | string       | `error`             | `error`, `null` ou `pass`.                                   |
+
+Erreurs : `invalid_url`.
+
+## uuid
+
+Accepte les UUID avec ou sans tirets, accolades ou préfixe `urn:uuid:`, et renvoie la forme canonique.
+
+| Option       | Type      | Défaut  | Description                              |
+|--------------|-----------|---------|------------------------------------------|
+| `case`       | string    | `lower` | `lower` ou `upper`.                      |
+| `versions`   | list<int> | `[]`    | Versions acceptées (toutes par défaut).  |
+| `on_invalid` | string    | `error` | `error`, `null` ou `pass`.               |
+
+Erreurs : `invalid_uuid`.
+
+## country
+
+Normalise un pays en code ISO 3166-1, à partir d'un code alpha-2, d'un code alpha-3, d'un alias ou — avec ext-intl — de
+son nom dans les langues configurées (`France`, `Allemagne`, `Germany`…), sans tenir compte de la casse, des accents ni
+des espaces.
+
+| Option       | Type         | Défaut         | Description                                         |
+|--------------|--------------|----------------|-----------------------------------------------------|
+| `output`     | string       | `alpha2`       | `alpha2` ou `alpha3`.                               |
+| `locales`    | list<string> | `["en", "fr"]` | Langues des noms de pays (nécessite ext-intl).      |
+| `aliases`    | map          | `{}`           | Autres noms, par exemple `{"Métropole": "FR"}`.     |
+| `countries`  | list<string> | `[]`           | Pays acceptés (alpha-2).                            |
+| `on_invalid` | string       | `error`        | `error`, `null` ou `pass`.                          |
+
+Erreurs : `invalid_country`.
+
+## currency
+
+Normalise une devise en code ISO 4217, à partir d'un code, d'un symbole (`€`, `£`, `$`…) ou d'un alias (`euros`…).
+
+| Option       | Type         | Défaut                  | Description                                             |
+|--------------|--------------|-------------------------|---------------------------------------------------------|
+| `symbols`    | map          | €, £, ¥, $ (USD)…       | Symboles et leur code (par exemple `{"$": "CAD"}`).     |
+| `aliases`    | map          | euro(s), dollar(s)…     | Noms et leur code.                                      |
+| `currencies` | list<string> | `[]`                    | Codes acceptés.                                         |
+| `on_invalid` | string       | `error`                 | `error`, `null` ou `pass`.                              |
+
+Erreurs : `invalid_currency`.
+
+## split
+
+| Option         | Type         | Défaut             | Description                                                              |
+|----------------|--------------|--------------------|--------------------------------------------------------------------------|
+| `separators`   | list<string> | `[",", ";", "\|"]` | Séparateurs.                                                             |
+| `pattern`      | string\|null | `null`             | Expression régulière, à la place des séparateurs.                        |
+| `trim`         | bool         | `true`             | Retirer les espaces des parties.                                         |
+| `remove_empty` | bool         | `true`             | Retirer les parties vides.                                               |
+| `index`        | int\|null    | `null`             | Ne renvoyer qu'une partie (0 : la première, -1 : la dernière ; null si absente) ; sinon la liste. |
+
+## coalesce
+
+Renvoie la première valeur renseignée parmi la valeur de l'étape et d'autres valeurs de la ligne — par exemple le premier
+numéro de téléphone parmi plusieurs colonnes. Contrairement aux alias d'une source (la première colonne existante), les
+valeurs vides sont ignorées.
+
+| Option          | Type         | Défaut        | Description                                                         |
+|-----------------|--------------|---------------|---------------------------------------------------------------------|
+| `fields`        | list<string> | *obligatoire* | Autres valeurs : un champ traité, sinon une colonne brute de l'entrée. |
+| `include_value` | bool         | `true`        | Considérer d'abord la valeur de l'étape.                            |
+
+## truncate
+
+| Option          | Type   | Défaut        | Description                                                     |
+|-----------------|--------|---------------|-----------------------------------------------------------------|
+| `max_length`    | int    | *obligatoire* | Longueur maximale, en caractères.                               |
+| `ellipsis`      | string | `""`          | Ajouté à une valeur tronquée, compté dans la longueur.          |
+| `word_boundary` | bool   | `false`       | Couper à la fin du dernier mot entier.                          |
+
+## pad
+
+Complète une valeur jusqu'à une longueur minimale, par exemple les codes dont un tableur a perdu les zéros de tête
+(`1000` → `01000`). Une valeur plus longue n'est jamais tronquée.
+
+| Option      | Type   | Défaut        | Description               |
+|-------------|--------|---------------|---------------------------|
+| `length`    | int    | *obligatoire* | Longueur minimale.        |
+| `character` | string | `0`           | Caractère de complément.  |
+| `side`      | string | `left`        | `left` ou `right`.        |
+
+## replace
+
+Remplace des sous-chaînes, dans l'ordre, sans expression régulière (`regex_replace` pour des motifs, `map` pour des
+valeurs entières).
+
+| Option           | Type | Défaut        | Description                              |
+|------------------|------|---------------|------------------------------------------|
+| `replacements`   | map  | *obligatoire* | Par exemple `{"Av.": "Avenue"}`.         |
+| `case_sensitive` | bool | `true`        | Recherche sensible à la casse.           |
+
+## ascii
+
+Translittère en ASCII : accents retirés (`Élodie Œuvre` → `Elodie OEuvre`), ponctuation typographique normalisée.
+
+| Option        | Type   | Défaut   | Description                                                          |
+|---------------|--------|----------|----------------------------------------------------------------------|
+| `remaining`   | string | `remove` | Caractères toujours hors ASCII : `remove`, `replace` ou `keep`.      |
+| `replacement` | string | `?`      | Remplacement des caractères restants.                                |
+
+## keep_characters
+
+| Option          | Type   | Défaut        | Description                                                  |
+|-----------------|--------|---------------|--------------------------------------------------------------|
+| `keep`          | string | *obligatoire* | `digits`, `letters` (tout alphabet) ou `alphanumeric`.       |
+| `extra`         | string | `""`          | Autres caractères à garder, par exemple `+` ou `-`.          |
+| `empty_to_null` | bool   | `true`        | Renvoyer null quand rien n'est gardé.                        |
+
+## json
+
+| Option       | Type         | Défaut   | Description                                                                  |
+|--------------|--------------|----------|------------------------------------------------------------------------------|
+| `mode`       | string       | `decode` | `decode` ou `encode`.                                                        |
+| `path`       | string\|null | `null`   | Au décodage, la valeur à extraire (`address.city` ; null si absente).        |
+| `on_invalid` | string       | `error`  | `error`, `null` ou `pass`.                                                   |
+
+Erreurs : `invalid_json`.
+
+## hash
+
+| Option      | Type         | Défaut   | Description                                                                         |
+|-------------|--------------|----------|-------------------------------------------------------------------------------------|
+| `algorithm` | string       | `sha256` | N'importe quel algorithme de `hash_hmac_algos()`.                                   |
+| `key`       | string\|null | `null`   | Clé HMAC : recommandée pour pseudonymiser, un hash simple d'une valeur devinable peut être inversé. |
+
+## Noms de personnes, numéros de téléphone
+
+La séparation des noms de personnes (civilité, prénom, nom) nécessite des dictionnaires de noms, et les numéros de
+téléphone les métadonnées de libphonenumber : ils sont fournis par des paquets séparés,
+`ang3/php-etl-person-name-transformer` et `ang3/php-etl-phone-transformer`.
 
 ## Données sales
 

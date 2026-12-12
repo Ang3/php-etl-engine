@@ -19,6 +19,14 @@ enum EtlErrorCode: string
     case InvalidNumber = 'invalid_number';
     case InvalidDate = 'invalid_date';
     case InvalidBoolean = 'invalid_boolean';
+    case InvalidEmail = 'invalid_email';
+    case InvalidIban = 'invalid_iban';
+    case InvalidBic = 'invalid_bic';
+    case InvalidUrl = 'invalid_url';
+    case InvalidUuid = 'invalid_uuid';
+    case InvalidJson = 'invalid_json';
+    case InvalidCountry = 'invalid_country';
+    case InvalidCurrency = 'invalid_currency';
     case UnmappedValue = 'unmapped_value';
     case PatternMismatch = 'pattern_mismatch';
     case MissingTemplateValue = 'missing_template_value';

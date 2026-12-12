@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Configuration-driven ETL engine (`ang3/php-etl-engine`), namespace `Ang3\Component\ETL\`. Requires PHP >= 8.2. This is a library (composer `type: component`), not an application — there is no entrypoint to run, only the source under `src/`.
+Declarative ETL engine (`ang3/php-etl-engine`), namespace `Ang3\Component\ETL\`. Requires PHP >= 8.2. This is a library (composer `type: component`), not an application — there is no entrypoint to run, only the source under `src/`.
 
 ## Language
 
@@ -37,7 +37,7 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: `test
 
 ## Architecture
 
-The library normalizes a dataset row by row, for a writer to store the result in an intermediate destination (typically a staging table). Everything spanning several rows (grouping, aggregation, matching existing data, final import) is the consumer's job and must stay out of the library. Everything is built around small, replaceable interfaces in `src/Contract/`, with default implementations alongside them.
+The library is declarative, not configuration-driven: it never reads an application configuration, the consumer builds the definition from its own. It normalizes a dataset row by row, for a writer to store the result in an intermediate destination (typically a staging table). Everything spanning several rows (grouping, aggregation, matching existing data, final import) is the consumer's job and must stay out of the library. Everything is built around small, replaceable interfaces in `src/Contract/`, with default implementations alongside them.
 
 ### Core flow
 
@@ -64,7 +64,7 @@ No row is kept once written: memory must not grow with the number of rows (keep 
 
 `ConfigurableComponentInterface` (name + `OptionsSchema`) is the base of named components: `FieldTransformerInterface`, `RowFilterInterface`, `RowValidatorInterface`. Row rules work on one row at a time; generic ones live in `src/Filter/Generic/` and `src/Validator/Generic/` and share `Rule\Condition`. `OptionsSchema`/`OptionDefinition`/`OptionType` (`src/Options/`) describe and resolve options without dependency (defaults, unknown keys, types, list/map items, allowed values, custom validators, consumer `metadata`), collecting every violation as a `ConfigurationViolation` with its path (e.g. `fields[3].steps[1].options.decimal_separator`). `ComponentRegistry` indexes components by name. `DefaultConfigurationValidator` validates a `Definition` without any data. `ChainTransformer` composes configured steps into a reusable named preset.
 
-The generic transformers live in `src/Transformer/Generic/` (`GenericTransformers::all()`/`registry()`), share `GenericTransformerTrait` (typed option access, errors) and `StringHelper` (multibyte with fallback). They stay dependency-free: a transformer needing a third-party library belongs to a separate bridge package.
+The generic transformers live in `src/Transformer/Generic/` (`GenericTransformers::all()`/`registry()`), share `GenericTransformerTrait` (typed option access, errors) and `StringHelper` (multibyte with fallback). They stay dependency-free and generic: a transformer needing a third-party library or data (phone numbers, person name dictionaries) belongs to a separate bridge package named `ang3/php-etl-<name>-transformer`; country-specific transformers (national identifiers, postal codes) belong to the consumer.
 
 ### Columns and structure
 

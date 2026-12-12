@@ -8,15 +8,16 @@ The PHP ETL Engine **normalizes data row by row**, typically before storing it i
 it produces a normalized, typed row, a status and actionable errors — without failing the whole run on the first mistake,
 and with a constant memory footprint, whatever the number of rows.
 
-Pipelines are **driven by configuration**: each field declares where its value comes from, a chain of named
-transformations with options, and where it goes. The configuration is validated before the first row.
+Pipelines are **declarative**: each field declares where its value comes from, a chain of named transformations with
+options, and where it goes, and the declaration is validated before the first row — easy to build from your
+application's own configuration, whatever its format.
 
 Features
 --------
 
-  * **Generic transformers** built for dirty data: `clean`, `case`, `default`, `constant`, `map`, `regex_extract`,
-    `regex_replace`, `number` (exact, any notation), `boolean`, `date` (formats, timezones, spreadsheet serials) and
-    `template` — plus your own, and reusable presets.
+  * **28 generic transformers** built for dirty data: text (`clean`, `case`, `split`, `truncate`, `pad`, `replace`,
+    `ascii`...), numbers (exact, any notation), dates (formats, timezones, spreadsheet serials), emails, IBAN, BIC,
+    URL, UUID, ISO countries and currencies, JSON, hashes — plus your own, and reusable presets.
   * **Row filters and validators**, one row at a time: blank or total lines, business exclusions, conditional required
     values, comparisons.
   * **Tolerant column lookup** (case, spacing, accents) and **validation of the data structure** before the first row,

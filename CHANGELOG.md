@@ -5,9 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, minor versions may contain breaking changes.
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- Generic transformers: `email`, `iban`, `bic`, `url`, `uuid`, `country` (ISO 3166-1), `currency` (ISO 4217), `split`,
+  `coalesce`, `truncate`, `pad`, `replace`, `ascii`, `keep_characters`, `json` and `hash`, with dedicated error codes
+  (`invalid_email`, `invalid_iban`, `invalid_bic`, `invalid_url`, `invalid_uuid`, `invalid_json`, `invalid_country`,
+  `invalid_currency`).
+
+### Changed
+
+- The library is described as a declarative engine: it never reads an application configuration, the consumer builds
+  the definition from its own.
+
 ## [0.1.0] - 2026-12-13
 
-First release: a configuration-driven engine normalizing data row by row, for a writer to store the result in an
+First release: a declarative engine normalizing data row by row, for a writer to store the result in an
 intermediate destination.
 
 ### Added
@@ -41,4 +55,5 @@ intermediate destination.
 - **Helpers**: `Dataset` (with a lazy `fromArrays()`), rows, row iterator, context and factories.
 - **Cookbook** in English and French, with tested examples.
 
+[0.2.0]: https://github.com/Ang3/php-etl-engine/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Ang3/php-etl-engine/releases/tag/v0.1.0
