@@ -74,8 +74,6 @@ final class MoreGenericTransformersTest extends TestCase
         yield 'uuid without dashes' => [new UuidTransformer(), 'urn:uuid:9f4e1c2a8b3d4f6a9c1e2d3b4a5c6d7e', ['case' => 'upper'], '9F4E1C2A-8B3D-4F6A-9C1E-2D3B4A5C6D7E'];
         yield 'uuid version' => [new UuidTransformer(), '9f4e1c2a-8b3d-4f6a-9c1e-2d3b4a5c6d7e', ['versions' => [7], 'on_invalid' => 'null'], null];
 
-
-
         // split
         yield 'split list' => [new SplitTransformer(), ' red ; green|| blue ', [], ['red', 'green', 'blue']];
         yield 'split index' => [new SplitTransformer(), 'red;green;blue', ['index' => -1], 'blue'];
