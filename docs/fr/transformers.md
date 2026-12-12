@@ -30,12 +30,16 @@ Convertit les scalaires et les objets `Stringable` en chaîne, puis les nettoie.
 
 | Option                       | Type         | Défaut             | Description                                                                         |
 |------------------------------|--------------|--------------------|-------------------------------------------------------------------------------------|
+| `invalid_utf8`               | string       | `convert`          | Valeur qui n'est pas en UTF-8 valide : `convert` (depuis `source_encoding`), `strip` (octets invalides retirés) ou `keep`. |
+| `source_encoding`            | string       | `Windows-1252`     | Encodage des valeurs invalides à convertir.                                         |
 | `trim`                       | bool         | `true`             | Retirer les espaces en début et fin.                                                |
 | `characters`                 | string       | `" \t\n\r\0\x0B"`  | Caractères retirés par `trim`.                                                      |
-| `unicode_spaces`             | bool         | `true`             | Remplacer les espaces Unicode (insécable, fine, BOM…) par des espaces simples.      |
+| `unicode_spaces`             | bool         | `true`             | Remplacer les espaces Unicode (insécable, fine…) par des espaces simples et retirer les caractères invisibles (largeur nulle, BOM, trait d'union conditionnel). |
+| `normalize_punctuation`      | bool         | `false`            | Remplacer les guillemets, tirets, signes moins et points de suspension typographiques par leur équivalent simple. |
 | `remove_control_characters`  | bool         | `false`            | Retirer les caractères de contrôle (tabulations et retours à la ligne conservés).   |
 | `remove_line_breaks`         | bool         | `false`            | Remplacer les retours à la ligne par des espaces.                                   |
 | `collapse_whitespace`        | bool         | `false`            | Remplacer toute suite d'espaces par un seul espace.                                 |
+| `strip_leading_apostrophe`   | bool         | `false`            | Retirer l'apostrophe que les tableurs placent devant les valeurs gardées en texte (`'0123`). |
 | `null_values`                | list<string> | `[]`               | Valeurs signifiant « pas de valeur » (par exemple `["N/A", "NULL", "-"]`), renvoyées en null. |
 | `null_values_case_sensitive` | bool         | `false`            | Comparaison sensible à la casse pour ces valeurs.                                   |
 | `empty_to_null`              | bool         | `true`             | Renvoyer null pour un résultat vide.                                                |
@@ -75,7 +79,8 @@ Usage typique : une valeur absente de la source (une devise, un mode de paiement
 | `unknown`        | string | `error`       | Valeur absente de la table : `error`, `pass` (inchangée), `default` ou `null`. |
 | `default`        | mixed  | `null`        | Valeur renvoyée quand `unknown` vaut `default`.                              |
 | `case_sensitive` | bool   | `false`       | Comparaison sensible à la casse.                                             |
-| `trim`           | bool   | `true`        | Retirer les espaces avant de comparer.                                       |
+| `trim`           | bool   | `true`        | Retirer les espaces (et réduire les espaces internes) avant de comparer.     |
+| `ignore_accents` | bool   | `false`       | Comparaison insensible aux accents (`Detail` correspond à `Détail`).         |
 
 Les clés sont comparées en tant que chaînes. Erreurs : `unmapped_value`.
 
@@ -115,6 +120,7 @@ par un flottant** : `"19,99"` avec 2 unités mineures donne toujours `1999`.
 | `thousands_separators`   | list<string> | `[]`    | Caractères retirés du nombre, par exemple `[","]` ou `["'"]`.                                         |
 | `strip_whitespace`       | bool         | `true`  | Retirer tous les espaces, Unicode compris (`"1 234"`).                                               |
 | `strip_currency_symbols` | bool         | `true`  | Retirer €, $, £, ¥…                                                                                 |
+| `currency_codes`         | list<string> | EUR, USD, GBP… | Codes ISO retirés avant ou après le nombre (`EUR 12`, `12 eur`) ; `[]` pour les conserver.  |
 | `strip_characters`       | list<string> | `[]`    | Autres caractères à retirer, par exemple `["%"]`.                                                    |
 | `allow_leading_plus`     | bool         | `true`  | Accepter `+12`.                                                                                      |
 | `allow_trailing_minus`   | bool         | `true`  | Accepter `12-` (négatif).                                                                            |
@@ -132,7 +138,11 @@ Séparateur décimal `auto` : si `.` et `,` sont tous deux présents, le dernier
 séparateur unique présent plusieurs fois est un séparateur de milliers (`1.234.567`), présent une seule fois il est
 décimal (`12,5` — donc `1,234` vaut 1,234 : préférez un séparateur explicite quand vous le connaissez).
 
-Une valeur vide donne null. Erreurs : `invalid_number` (avec `expected`, `min`, `max` ou `decimals` dans les paramètres).
+Les signes moins et tirets typographiques (`−12`, `– 12`) sont lus comme des signes moins, les apostrophes typographiques
+comme des apostrophes, et une valeur qui n'est pas en UTF-8 valide est lue en Windows-1252.
+
+Une valeur vide donne null ; une valeur faite uniquement de décorations (`EUR`, `€`) est invalide. Erreurs :
+`invalid_number` (avec `expected`, `min`, `max` ou `decimals` dans les paramètres).
 
 ```php
 // "1 234,50 €" → 123450 (centimes)
@@ -150,6 +160,7 @@ new ComponentMetadata('number', ['precision' => 2, 'rounding' => 'half_up']),
 | `true_values`    | list<string> | `["1", "true", "yes", "y", "on"]`    | Valeurs lues comme vraies.                           |
 | `false_values`   | list<string> | `["0", "false", "no", "n", "off"]`   | Valeurs lues comme fausses.                          |
 | `case_sensitive` | bool         | `false`                              | Comparaison sensible à la casse.                     |
+| `ignore_accents` | bool         | `false`                              | Comparaison insensible aux accents.                  |
 | `empty`          | string       | `null`                               | Valeur vide : `null`, `false` ou `error`.            |
 | `unknown`        | string       | `error`                              | Valeur inconnue : `error`, `null` ou `false`.        |
 
@@ -175,6 +186,8 @@ Lit des dates et des dates-heures. Renvoie un `DateTimeImmutable` par défaut.
 
 Bon à savoir :
 
+- Les valeurs sont nettoyées avant l'analyse : octets UTF-8 invalides, espaces Unicode et caractères invisibles, tirets
+  typographiques, espaces répétés, espaces autour des séparateurs entre chiffres (`15 / 01 / 2024`).
 - Les parties absentes d'un format sont **remises à zéro** : `15/01/2024` avec `d/m/Y` donne `2024-01-15 00:00:00`, jamais
   l'heure courante.
 - Les entiers sont lus comme des chaînes (`20240115` avec `Ymd`), sauf si `spreadsheet_serial` est renseigné.
@@ -208,5 +221,26 @@ Un marqueur désigne n'importe quelle clé du contexte : un champ traité avant 
 Utilisez `{{` et `}}` pour des accolades littérales.
 
 Erreurs : `missing_template_value`, `unsupported_field_value`.
+
+## Données sales
+
+Les fichiers venant de tiers sont rarement propres. Les transformers sont conçus pour cela :
+
+- **Encodages** : `clean` convertit les valeurs qui ne sont pas en UTF-8 valide (Windows-1252 par défaut) ; `number` et
+  `date` les lisent aussi.
+- **Caractères invisibles** : les espaces de largeur nulle, les BOM et les traits d'union conditionnels sont retirés ; les
+  espaces Unicode (insécable, fine…) deviennent des espaces simples — partout, pas seulement dans `clean`.
+- **Typographie** : les signes moins, tirets et apostrophes typographiques sont compris par `number` et `date` ; `clean`
+  peut les normaliser (`normalize_punctuation`).
+- **Décorations** : les symboles et codes de devise, les espaces, les signes pourcentage (`strip_characters`) sont retirés
+  des nombres, mais une valeur faite uniquement de décorations est signalée invalide au lieu de devenir null en silence.
+- **Tableurs** : dates en numéro de série (`date`, `spreadsheet_serial`), marqueurs de texte (`clean`,
+  `strip_leading_apostrophe`).
+- **Casse, accents et espacement** : `map`, `boolean` et les conditions de ligne comparent des valeurs sans espaces
+  superflus, espaces internes réduits, sans tenir compte de la casse, et des accents sur demande (`ignore_accents`).
+- **Marqueurs de vide** : `clean` transforme `N/A`, `NULL`, `-`… en null (`null_values`).
+
+Un champ texte commence en général par `clean` ; un montant, par `clean` puis `number`, enregistré comme
+[préréglage](custom-transformers.md#préréglages-avec-chaintransformer) pour le réutiliser.
 
 Suite : [Transformers sur mesure et préréglages](custom-transformers.md)

@@ -40,6 +40,7 @@ final class BooleanTransformer implements FieldTransformerInterface
             new OptionDefinition('true_values', OptionType::List, default: ['1', 'true', 'yes', 'y', 'on'], itemType: OptionType::String),
             new OptionDefinition('false_values', OptionType::List, default: ['0', 'false', 'no', 'n', 'off'], itemType: OptionType::String),
             new OptionDefinition('case_sensitive', OptionType::Bool, default: false),
+            new OptionDefinition('ignore_accents', OptionType::Bool, default: false),
             new OptionDefinition('empty', OptionType::String, default: 'null', allowedValues: ['null', 'false', 'error']),
             new OptionDefinition('unknown', OptionType::String, default: 'error', allowedValues: ['error', 'null', 'false']),
         );
@@ -62,7 +63,13 @@ final class BooleanTransformer implements FieldTransformerInterface
         }
 
         $caseSensitive = self::boolOption($options, 'case_sensitive');
-        $normalize = static fn (string $item): string => $caseSensitive ? trim($item) : StringHelper::lower(trim($item));
+        $ignoreAccents = self::boolOption($options, 'ignore_accents');
+        $normalize = static function (string $item) use ($caseSensitive, $ignoreAccents): string {
+            $item = trim(StringHelper::normalizeSpaces($item));
+            $item = $ignoreAccents ? StringHelper::removeAccents($item) : $item;
+
+            return $caseSensitive ? $item : StringHelper::lower($item);
+        };
         $string = $normalize($string);
         $trueValues = array_map($normalize, self::stringListOption($options, 'true_values'));
         $falseValues = array_map($normalize, self::stringListOption($options, 'false_values'));

@@ -128,8 +128,9 @@ The `value` filter and the `required` validator (prefixed with `when_`) share th
 | `values`         | list         | `[]`       | Compared values (`in`, `not_in`).                                                   |
 | `pattern`        | string\|null | `null`     | Regular expression (`matches`).                                                     |
 | `case_sensitive` | bool         | `false`    | Case-sensitive comparison.                                                          |
+| `ignore_accents` | bool         | `false`    | Accent-insensitive comparison.                                                      |
 
-Values are compared as trimmed strings (numbers and dates included). A missing value is empty and never equals anything.
+Values are compared as trimmed strings, inner spaces collapsed (numbers and dates included). A missing value is empty and never equals anything.
 
 ## Custom filters and validators
 

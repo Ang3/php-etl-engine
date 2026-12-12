@@ -30,6 +30,9 @@ use Ang3\Component\ETL\Options\OptionType;
  *   "spreadsheet_serial" is "1900" (Excel default) or "1904" (old Mac workbooks), the fraction being the time of day;
  * - DateTimeInterface instances, used as is.
  *
+ * Values are cleaned first: invalid UTF-8 bytes, Unicode spaces and typographic dashes, repeated spaces, spaces around
+ * the separators between digits ("15 / 01 / 2024").
+ *
  * "timezone" applies to the values without an explicit offset; "output_timezone" converts the result. "time" then
  * forces the time: "keep", "start_of_day", "end_of_day", "noon" or "HH:MM[:SS]". With "strict" (default), overflowing
  * dates such as 31/02 are rejected. "min" / "max" bound the result (any date understood by PHP, e.g. "1900-01-01" or
@@ -131,7 +134,16 @@ final class DateTransformer implements FieldTransformerInterface
             return $this->fromSerial($value, $value, $serialSystem, $timezone, $field);
         }
 
-        $string = trim(StringHelper::normalizeSpaces($this->stringify($value, $field)));
+        $string = $this->stringify($value, $field);
+
+        if (!StringHelper::isUtf8($string)) {
+            $string = StringHelper::stripInvalidUtf8($string);
+        }
+
+        // Dirty values: Unicode spaces, typographic dashes, repeated spaces
+        $string = trim(preg_replace('/\s+/', ' ', StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($string))) ?? $string);
+        // "15 / 01 / 2024" gives "15/01/2024"
+        $string = preg_replace('/(?<=\d) ?([\/.\-]) ?(?=\d)/', '$1', $string) ?? $string;
 
         if ('' === $string) {
             return null;

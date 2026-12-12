@@ -20,7 +20,8 @@ use Ang3\Component\ETL\Options\OptionType;
 /**
  * Maps source values to target values through a correspondence table.
  *
- * Keys are compared as strings, trimmed and case-insensitively by default. "unknown" decides what happens to a value
+ * Keys are compared as strings, trimmed (inner spaces collapsed) and case-insensitively by default, and accents can be
+ * ignored ("ignore_accents"). "unknown" decides what happens to a value
  * missing from the table: "error", "pass" (unchanged), "default" (the "default" option) or "null". Null is returned
  * unchanged.
  */
@@ -43,6 +44,7 @@ final class MapTransformer implements FieldTransformerInterface
             new OptionDefinition('default'),
             new OptionDefinition('case_sensitive', OptionType::Bool, default: false),
             new OptionDefinition('trim', OptionType::Bool, default: true),
+            new OptionDefinition('ignore_accents', OptionType::Bool, default: false),
         );
     }
 
@@ -54,10 +56,11 @@ final class MapTransformer implements FieldTransformerInterface
 
         $caseSensitive = self::boolOption($options, 'case_sensitive');
         $trim = self::boolOption($options, 'trim');
-        $key = $this->normalizeKey($this->stringify($value, $field), $caseSensitive, $trim);
+        $ignoreAccents = self::boolOption($options, 'ignore_accents');
+        $key = $this->normalizeKey($this->stringify($value, $field), $caseSensitive, $trim, $ignoreAccents);
 
         foreach (self::mapOption($options, 'map') as $source => $target) {
-            if ($this->normalizeKey((string) $source, $caseSensitive, $trim) === $key) {
+            if ($this->normalizeKey((string) $source, $caseSensitive, $trim, $ignoreAccents) === $key) {
                 return $target;
             }
         }
@@ -70,10 +73,14 @@ final class MapTransformer implements FieldTransformerInterface
         };
     }
 
-    private function normalizeKey(string $key, bool $caseSensitive, bool $trim): string
+    private function normalizeKey(string $key, bool $caseSensitive, bool $trim, bool $ignoreAccents): string
     {
         if ($trim) {
-            $key = trim(StringHelper::normalizeSpaces($key));
+            $key = trim(preg_replace('/\s+/u', ' ', StringHelper::normalizeSpaces($key)) ?? $key);
+        }
+
+        if ($ignoreAccents) {
+            $key = StringHelper::removeAccents($key);
         }
 
         return $caseSensitive ? $key : StringHelper::lower($key);

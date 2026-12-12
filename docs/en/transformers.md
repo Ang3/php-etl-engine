@@ -30,12 +30,16 @@ Converts scalars and `Stringable` objects to strings, then cleans them.
 
 | Option                       | Type         | Default            | Description                                                              |
 |------------------------------|--------------|--------------------|--------------------------------------------------------------------------|
+| `invalid_utf8`               | string       | `convert`          | Value which is not valid UTF-8: `convert` (from `source_encoding`), `strip` (invalid bytes removed) or `keep`. |
+| `source_encoding`            | string       | `Windows-1252`     | Encoding of the invalid values to convert.                               |
 | `trim`                       | bool         | `true`             | Trim the value.                                                          |
 | `characters`                 | string       | `" \t\n\r\0\x0B"`  | Characters trimmed.                                                      |
-| `unicode_spaces`             | bool         | `true`             | Replace Unicode spaces (no-break, narrow, thin, BOM...) by regular ones. |
+| `unicode_spaces`             | bool         | `true`             | Replace Unicode spaces (no-break, narrow, thin...) by regular ones and remove the invisible characters (zero width, BOM, soft hyphen). |
+| `normalize_punctuation`      | bool         | `false`            | Replace typographic quotes, dashes, minus signs and ellipses by plain ones. |
 | `remove_control_characters`  | bool         | `false`            | Remove control characters (tabs and line breaks are kept).               |
 | `remove_line_breaks`         | bool         | `false`            | Replace line breaks by spaces.                                           |
 | `collapse_whitespace`        | bool         | `false`            | Replace any sequence of whitespace by one space.                         |
+| `strip_leading_apostrophe`   | bool         | `false`            | Remove the apostrophe spreadsheets put before values kept as text (`'0123`). |
 | `null_values`                | list<string> | `[]`               | Values meaning "no value" (e.g. `["N/A", "NULL", "-"]`), returned as null. |
 | `null_values_case_sensitive` | bool         | `false`            | Case-sensitive comparison of the null values.                            |
 | `empty_to_null`              | bool         | `true`             | Return null for an empty result.                                         |
@@ -74,7 +78,8 @@ Typical use: a value missing from the source (a currency, a payment method...).
 | `unknown`        | string | `error`    | Value missing from the table: `error`, `pass` (unchanged), `default` or `null`. |
 | `default`        | mixed  | `null`     | Value returned when `unknown` is `default`.                                 |
 | `case_sensitive` | bool   | `false`    | Case-sensitive comparison.                                                  |
-| `trim`           | bool   | `true`     | Trim the values before comparing.                                           |
+| `trim`           | bool   | `true`     | Trim the values (and collapse inner spaces) before comparing.               |
+| `ignore_accents` | bool   | `false`    | Accent-insensitive comparison (`Detail` matches `Détail`).                  |
 
 Keys are compared as strings. Errors: `unmapped_value`.
 
@@ -114,6 +119,7 @@ Parses a number written in any common notation. **Computations are made on the d
 | `thousands_separators`   | list<string> | `[]`    | Characters removed from the number, e.g. `[","]` or `["'"]`.                                       |
 | `strip_whitespace`       | bool         | `true`  | Remove every space, Unicode ones included (`"1 234"`).                                            |
 | `strip_currency_symbols` | bool         | `true`  | Remove €, $, £, ¥...                                                                             |
+| `currency_codes`         | list<string> | EUR, USD, GBP... | ISO codes removed before or after the number (`EUR 12`, `12 eur`); `[]` to keep them.   |
 | `strip_characters`       | list<string> | `[]`    | Other characters to remove, e.g. `["%"]`.                                                         |
 | `allow_leading_plus`     | bool         | `true`  | Accept `+12`.                                                                                     |
 | `allow_trailing_minus`   | bool         | `true`  | Accept `12-` (negative).                                                                          |
@@ -131,7 +137,11 @@ Parses a number written in any common notation. **Computations are made on the d
 separator occurring several times is a thousands separator (`1.234.567`), occurring once it is the decimal separator
 (`12,5` — so `1,234` reads 1.234: prefer an explicit separator when you know it).
 
-Empty values return null. Errors: `invalid_number` (with `expected`, `min`, `max` or `decimals` in the parameters).
+Typographic minus signs and dashes (`−12`, `– 12`) are read as minus signs, typographic apostrophes as apostrophes, and a
+value which is not valid UTF-8 is read as Windows-1252.
+
+Empty values return null; a value made of decoration only (`EUR`, `€`) is invalid. Errors: `invalid_number` (with
+`expected`, `min`, `max` or `decimals` in the parameters).
 
 ```php
 // "1 234,50 €" → 123450 (cents)
@@ -149,6 +159,7 @@ new ComponentMetadata('number', ['precision' => 2, 'rounding' => 'half_up']),
 | `true_values`    | list<string> | `["1", "true", "yes", "y", "on"]`    | Values read as true.                                |
 | `false_values`   | list<string> | `["0", "false", "no", "n", "off"]`   | Values read as false.                               |
 | `case_sensitive` | bool         | `false`                              | Case-sensitive comparison.                          |
+| `ignore_accents` | bool         | `false`                              | Accent-insensitive comparison.                      |
 | `empty`          | string       | `null`                               | Empty value: `null`, `false` or `error`.            |
 | `unknown`        | string       | `error`                              | Unknown value: `error`, `null` or `false`.          |
 
@@ -174,6 +185,8 @@ Parses dates and date-times. Returns a `DateTimeImmutable` by default.
 
 Good to know:
 
+- Values are cleaned before parsing: invalid UTF-8 bytes, Unicode spaces and invisible characters, typographic dashes,
+  repeated spaces, spaces around the separators between digits (`15 / 01 / 2024`).
 - The parts missing from a format are **reset**: `15/01/2024` with `d/m/Y` is `2024-01-15 00:00:00`, never the current time.
 - Integers are read as strings (`20240115` with `Ymd`) unless `spreadsheet_serial` is set.
 - `DateTimeInterface` values are used as is (useful when a spreadsheet reader already returns dates).
@@ -205,5 +218,25 @@ A placeholder names any context key: a field processed before (output), else a r
 spaces or accents (`{Customer number}`). `{@value}` is the value received by the step. Use `{{` and `}}` for literal braces.
 
 Errors: `missing_template_value`, `unsupported_field_value`.
+
+## Dirty data
+
+Files coming from third parties are rarely clean. The transformers are built for it:
+
+- **Encodings**: `clean` converts the values which are not valid UTF-8 (Windows-1252 by default); `number` and `date`
+  read them too.
+- **Invisible characters**: zero width spaces, byte order marks and soft hyphens are removed; Unicode spaces (no-break,
+  narrow, thin...) become regular spaces — everywhere, not only in `clean`.
+- **Typography**: typographic minus signs, dashes and apostrophes are understood by `number` and `date`;
+  `clean` can normalize them (`normalize_punctuation`).
+- **Decorations**: currency symbols and codes, spaces, percent signs (`strip_characters`) are removed from numbers, but a
+  value made of decoration only is reported as invalid instead of becoming null silently.
+- **Spreadsheets**: serial dates (`date`, `spreadsheet_serial`), text markers (`clean`, `strip_leading_apostrophe`).
+- **Case, accents and spacing**: `map`, `boolean` and the row conditions compare trimmed values, with inner spaces
+  collapsed, case-insensitively, and accent-insensitively on demand (`ignore_accents`).
+- **Null markers**: `clean` turns `N/A`, `NULL`, `-`... into null (`null_values`).
+
+A typical text field starts with `clean`; a typical amount is `clean` then `number`, saved as a
+[preset](custom-transformers.md#presets-with-chaintransformer) to reuse it.
 
 Next: [Custom transformers and presets](custom-transformers.md)

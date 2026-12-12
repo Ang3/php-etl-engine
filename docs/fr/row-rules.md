@@ -131,8 +131,9 @@ Le filtre `value` et le validateur `required` (préfixées par `when_`) partagen
 | `values`         | list         | `[]`          | Valeurs comparées (`in`, `not_in`).                                                  |
 | `pattern`        | string\|null | `null`        | Expression régulière (`matches`).                                                    |
 | `case_sensitive` | bool         | `false`       | Comparaison sensible à la casse.                                                     |
+| `ignore_accents` | bool         | `false`       | Comparaison insensible aux accents.                                                  |
 
-Les valeurs sont comparées sous forme de chaînes sans espaces superflus (nombres et dates compris). Une valeur absente est
+Les valeurs sont comparées sous forme de chaînes sans espaces superflus, espaces internes réduits (nombres et dates compris). Une valeur absente est
 vide et n'est jamais égale à quoi que ce soit.
 
 ## Filtres et validateurs sur mesure

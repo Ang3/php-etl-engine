@@ -26,7 +26,10 @@ use Ang3\Component\ETL\Options\OptionType;
  *   occurring several times is a thousands separator, occurring once it is decimal — so "1,234" reads 1.234);
  * - "thousands_separators": characters removed from the number (e.g. [",", "'"]);
  * - "strip_whitespace" removes every space, Unicode ones included; "strip_currency_symbols" removes €, $, £...;
+ *   "currency_codes" lists the ISO codes removed at the start or the end (EUR, USD... by default, [] to keep them);
  *   "strip_characters" removes any other character (e.g. "%");
+ * - typographic minus signs and dashes are read as minus signs, typographic apostrophes as apostrophes, and a value
+ *   which is not valid UTF-8 is read as Windows-1252;
  * - negative notations: "-1", "1-" ("allow_trailing_minus"), "(1)" ("allow_parentheses"); "+1" ("allow_leading_plus");
  *   "allow_negative" rejects negative numbers; "allow_exponent" accepts "1.5E3";
  * - "input_scale": number of implied decimals of the input (e.g. 2: "1999" is 19.99).
@@ -48,6 +51,8 @@ final class NumberTransformer implements FieldTransformerInterface
 
     public const NAME = 'number';
 
+    public const CURRENCY_CODES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CNY', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'TRY', 'RUB', 'UAH', 'INR', 'BRL', 'MXN', 'ARS', 'ZAR', 'MAD', 'DZD', 'TND', 'XOF', 'XAF', 'XPF', 'ILS', 'AED', 'SAR', 'KRW'];
+
     private const CURRENCY_SYMBOLS = ['€', '$', '£', '¥', '¤', '₹', '₽', '₩', '₺', '₪', '₫', '₦', '₱', '฿', '₴', '₸', '₼', '₾', '¢'];
     private const INT_MAX_DIGITS = '9223372036854775807';
 
@@ -65,6 +70,7 @@ final class NumberTransformer implements FieldTransformerInterface
             new OptionDefinition('thousands_separators', OptionType::List, default: [], itemType: OptionType::String),
             new OptionDefinition('strip_whitespace', OptionType::Bool, default: true),
             new OptionDefinition('strip_currency_symbols', OptionType::Bool, default: true),
+            new OptionDefinition('currency_codes', OptionType::List, default: self::CURRENCY_CODES, itemType: OptionType::String),
             new OptionDefinition('strip_characters', OptionType::List, default: [], itemType: OptionType::String),
             new OptionDefinition('allow_leading_plus', OptionType::Bool, default: true),
             new OptionDefinition('allow_trailing_minus', OptionType::Bool, default: true),
@@ -155,7 +161,17 @@ final class NumberTransformer implements FieldTransformerInterface
             $string = $this->stringify($value, $field);
         }
 
-        $string = trim(StringHelper::normalizeSpaces($string));
+        if (!StringHelper::isUtf8($string)) {
+            $string = StringHelper::convertToUtf8($string, 'Windows-1252') ?? StringHelper::stripInvalidUtf8($string);
+        }
+
+        $string = trim(StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($string)));
+
+        if ('' === $string) {
+            return null;
+        }
+
+        $string = $this->stripCurrencyCodes($string, self::stringListOption($options, 'currency_codes'));
 
         if (self::boolOption($options, 'strip_whitespace')) {
             $string = preg_replace('/\s+/u', '', $string) ?? $string;
@@ -169,8 +185,9 @@ final class NumberTransformer implements FieldTransformerInterface
 
         $string = trim(str_replace($stripped, '', $string));
 
+        // Only decoration (e.g. "EUR", "€"): not an empty value but an invalid number
         if ('' === $string) {
-            return null;
+            throw $this->invalidNumber($field, $value, 'a number');
         }
 
         [$negative, $string] = $this->parseSign($value, $string, $options, $field);
@@ -189,6 +206,22 @@ final class NumberTransformer implements FieldTransformerInterface
         }
 
         return [$negative, $integer, $fraction];
+    }
+
+    /**
+     * Removes a currency code written before or after the number (e.g. "EUR 12" or "12 eur").
+     *
+     * @param list<string> $codes
+     */
+    private function stripCurrencyCodes(string $string, array $codes): string
+    {
+        if ([] === $codes) {
+            return $string;
+        }
+
+        $alternatives = implode('|', array_map(static fn (string $code): string => preg_quote($code, '/'), $codes));
+
+        return trim(preg_replace(sprintf('/^(?:%1$s)(?![a-z])|(?<![a-z])(?:%1$s)$/i', $alternatives), '', $string) ?? $string);
     }
 
     /**

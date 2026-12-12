@@ -19,7 +19,7 @@ use Ang3\Component\ETL\Transformer\Generic\StringHelper;
  *
  * Options (optionally prefixed, e.g. "when_field"): "field" (any context key: a processed field, else a raw input
  * column), "operator" ("equals", "not_equals", "in", "not_in", "empty", "not_empty", "matches"), "value" (for equals),
- * "values" (for in / not_in), "pattern" (for matches) and "case_sensitive" (false by default). Values are compared as
+ * "values" (for in / not_in), "pattern" (for matches) and "case_sensitive" (false by default) and "ignore_accents" (false by default). Values are compared as
  * trimmed strings; with "matches", the case is left to the pattern.
  */
 final class Condition
@@ -40,6 +40,7 @@ final class Condition
                 ? sprintf('The regular expression "%s" is invalid.', $value)
                 : null),
             new OptionDefinition($prefix.'case_sensitive', OptionType::Bool, default: false),
+            new OptionDefinition($prefix.'ignore_accents', OptionType::Bool, default: false),
         ];
     }
 
@@ -52,15 +53,16 @@ final class Condition
         \assert(\is_string($field));
         $value = $context->get($field);
         $caseSensitive = true === $options[$prefix.'case_sensitive'];
+        $ignoreAccents = true === $options[$prefix.'ignore_accents'];
 
         return match ($options[$prefix.'operator']) {
             'empty' => self::isBlank($value),
             'not_empty' => !self::isBlank($value),
-            'not_equals' => !self::equals($value, $options[$prefix.'value'], $caseSensitive),
-            'in' => self::in($value, $options[$prefix.'values'], $caseSensitive),
-            'not_in' => !self::in($value, $options[$prefix.'values'], $caseSensitive),
+            'not_equals' => !self::equals($value, $options[$prefix.'value'], $caseSensitive, $ignoreAccents),
+            'in' => self::in($value, $options[$prefix.'values'], $caseSensitive, $ignoreAccents),
+            'not_in' => !self::in($value, $options[$prefix.'values'], $caseSensitive, $ignoreAccents),
             'matches' => \is_string($options[$prefix.'pattern']) && 1 === preg_match($options[$prefix.'pattern'], trim(StringHelper::normalizeSpaces(self::toString($value) ?? ''))),
-            default => self::equals($value, $options[$prefix.'value'], $caseSensitive),
+            default => self::equals($value, $options[$prefix.'value'], $caseSensitive, $ignoreAccents),
         };
     }
 
@@ -72,23 +74,23 @@ final class Condition
         return null === $value || [] === $value || (\is_string($value) && '' === trim(StringHelper::normalizeSpaces($value)));
     }
 
-    private static function equals(mixed $value, mixed $expected, bool $caseSensitive): bool
+    private static function equals(mixed $value, mixed $expected, bool $caseSensitive, bool $ignoreAccents): bool
     {
-        $left = self::normalize($value, $caseSensitive);
+        $left = self::normalize($value, $caseSensitive, $ignoreAccents);
 
-        return null !== $left && $left === self::normalize($expected, $caseSensitive);
+        return null !== $left && $left === self::normalize($expected, $caseSensitive, $ignoreAccents);
     }
 
-    private static function in(mixed $value, mixed $expected, bool $caseSensitive): bool
+    private static function in(mixed $value, mixed $expected, bool $caseSensitive, bool $ignoreAccents): bool
     {
-        $left = self::normalize($value, $caseSensitive);
+        $left = self::normalize($value, $caseSensitive, $ignoreAccents);
 
         if (null === $left || !\is_array($expected)) {
             return false;
         }
 
         foreach ($expected as $item) {
-            if ($left === self::normalize($item, $caseSensitive)) {
+            if ($left === self::normalize($item, $caseSensitive, $ignoreAccents)) {
                 return true;
             }
         }
@@ -96,7 +98,7 @@ final class Condition
         return false;
     }
 
-    private static function normalize(mixed $value, bool $caseSensitive): ?string
+    private static function normalize(mixed $value, bool $caseSensitive, bool $ignoreAccents): ?string
     {
         $string = self::toString($value);
 
@@ -104,7 +106,8 @@ final class Condition
             return null;
         }
 
-        $string = trim(StringHelper::normalizeSpaces($string));
+        $string = trim(preg_replace('/\s+/u', ' ', StringHelper::normalizeSpaces($string)) ?? $string);
+        $string = $ignoreAccents ? StringHelper::removeAccents($string) : $string;
 
         return $caseSensitive ? $string : StringHelper::lower($string);
     }
