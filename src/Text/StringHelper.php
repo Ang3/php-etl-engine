@@ -7,12 +7,13 @@
  * with this source code in the file LICENSE.
  */
 
-namespace Ang3\Component\ETL\Transformer\Generic;
+namespace Ang3\Component\ETL\Text;
 
 /**
- * Multibyte-aware string operations, falling back on byte functions when ext-mbstring is not loaded.
+ * String operations for dirty data: Unicode spaces and invisible characters, typographic punctuation, accents, invalid
+ * encodings, multibyte-aware case changes (falling back on byte functions when ext-mbstring is not loaded).
  *
- * @internal
+ * Used by the generic transformers, and available to custom transformers and bridges.
  */
 final class StringHelper
 {

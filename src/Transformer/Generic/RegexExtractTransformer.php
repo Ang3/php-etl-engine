@@ -16,6 +16,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Extracts a part of a text value with a regular expression (e.g. a zip code out of a "zip code + city" column).
@@ -25,7 +27,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class RegexExtractTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'regex_extract';
 

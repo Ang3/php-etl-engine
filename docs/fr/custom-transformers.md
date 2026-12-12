@@ -75,6 +75,16 @@ Règles de base :
   rapportée comme une erreur technique, avec la position de l'étape et le nom du transformer.
 - Renvoyez `null` tel quel, sauf si votre transformer doit produire une valeur à partir de rien.
 
+## Utilitaires
+
+- `TransformerTrait` (`Ang3\Component\ETL\Transformer`) : `stringify()` (scalaires et `Stringable` en chaîne, sinon une
+  erreur `unsupported_field_value`), `invalid()` (une erreur de validation portant le nom du transformer et vos détails),
+  lecture typée des options résolues (`stringOption()`, `boolOption()`, `stringListOption()`…), validateurs d'options
+  d'expression régulière et de fuseau horaire.
+- `StringHelper` (`Ang3\Component\ETL\Text`) : espaces Unicode et caractères invisibles, ponctuation typographique,
+  accents, encodages invalides, changements de casse multioctets — les outils des transformers génériques pour les
+  données sales.
+
 ## Schéma d'options
 
 `OptionDefinition` décrit une option :

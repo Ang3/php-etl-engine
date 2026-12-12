@@ -15,6 +15,7 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Replaces substrings by others, without regular expression, e.g. {"St ": "Saint ", "Av.": "Avenue"}.
@@ -24,7 +25,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class ReplaceTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'replace';
 

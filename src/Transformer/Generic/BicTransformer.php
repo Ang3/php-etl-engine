@@ -16,6 +16,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Cleans and validates BICs (ISO 9362): 4 letters (institution), 2 letters (country), 2 characters (location) and
@@ -31,7 +33,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class BicTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'bic';
 

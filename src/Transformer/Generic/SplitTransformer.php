@@ -15,6 +15,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Splits a text value into parts, e.g. "a@x.com; b@y.com" or "Red|Green|Blue".
@@ -28,7 +30,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class SplitTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'split';
 

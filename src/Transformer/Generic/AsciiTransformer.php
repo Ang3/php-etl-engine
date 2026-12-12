@@ -15,6 +15,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Transliterates a text value to ASCII, e.g. for codes or for systems not supporting accents ("Élodie Œuvre" →
@@ -26,7 +28,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class AsciiTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'ascii';
 

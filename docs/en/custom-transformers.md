@@ -74,6 +74,15 @@ Rules of thumb:
   transformer name.
 - Return `null` unchanged unless your transformer is meant to produce a value from nothing.
 
+## Helpers
+
+- `TransformerTrait` (`Ang3\Component\ETL\Transformer`): `stringify()` (scalars and `Stringable` to string, else an
+  `unsupported_field_value` error), `invalid()` (a validation error carrying the transformer name and your details),
+  typed access to the resolved options (`stringOption()`, `boolOption()`, `stringListOption()`...), validators of
+  regular expression and timezone options.
+- `StringHelper` (`Ang3\Component\ETL\Text`): Unicode spaces and invisible characters, typographic punctuation,
+  accents, invalid encodings, multibyte-aware case changes — the tools of the generic transformers for dirty data.
+
 ## Options schema
 
 `OptionDefinition` describes one option:

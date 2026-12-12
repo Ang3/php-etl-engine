@@ -16,6 +16,7 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Replaces the parts of a text value matching a regular expression ("replacement" may use $1, ${name}...).
@@ -24,7 +25,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class RegexReplaceTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'regex_replace';
 

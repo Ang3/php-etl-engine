@@ -15,6 +15,7 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Hashes a value, e.g. to build a deduplication key or to pseudonymize a personal value.
@@ -24,7 +25,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class HashTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'hash';
 

@@ -16,6 +16,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Cleans and validates URLs, e.g. "www.example.com/page" → "https://www.example.com/page".
@@ -30,7 +32,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class UrlTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'url';
 

@@ -12,7 +12,7 @@ namespace Ang3\Component\ETL\Rule;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionType;
-use Ang3\Component\ETL\Transformer\Generic\StringHelper;
+use Ang3\Component\ETL\Text\StringHelper;
 
 /**
  * A condition on a value of the row, declared through options and shared by the generic row filters and validators.

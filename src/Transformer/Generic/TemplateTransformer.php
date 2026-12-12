@@ -17,6 +17,7 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Builds a text value from other values of the row, e.g. "{last_name} {first_name}" or "Order {reference}".
@@ -28,7 +29,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class TemplateTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'template';
     public const CURRENT_VALUE_PLACEHOLDER = '@value';

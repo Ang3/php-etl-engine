@@ -15,6 +15,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Cleans a text value: invalid encoding, Unicode spaces and invisible characters, typographic punctuation, control
@@ -24,7 +26,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class CleanTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'clean';
 

@@ -9,7 +9,7 @@
 
 namespace Ang3\Component\ETL\Column;
 
-use Ang3\Component\ETL\Transformer\Generic\StringHelper;
+use Ang3\Component\ETL\Text\StringHelper;
 
 /**
  * Normalizes column names so that the variations of the same name match: " Order  ID ", "ORDER ID" and "order id".

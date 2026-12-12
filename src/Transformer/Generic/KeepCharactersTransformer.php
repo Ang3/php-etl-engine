@@ -15,6 +15,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Keeps only some kinds of characters, e.g. the digits of a code or of a reference ("N° 12-345 B" → "12345").
@@ -24,7 +26,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class KeepCharactersTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'keep_characters';
 

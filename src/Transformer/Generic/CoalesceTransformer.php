@@ -16,6 +16,7 @@ use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
 use Ang3\Component\ETL\Rule\Condition;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Returns the first filled value among the value of the step and other values of the row, e.g. the first phone number
@@ -27,7 +28,7 @@ use Ang3\Component\ETL\Rule\Condition;
  */
 final class CoalesceTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'coalesce';
 

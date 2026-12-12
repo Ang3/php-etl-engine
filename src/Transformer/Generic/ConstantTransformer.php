@@ -14,13 +14,14 @@ use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Always returns the same value, whatever the input (e.g. a value missing from the source).
  */
 final class ConstantTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'constant';
 

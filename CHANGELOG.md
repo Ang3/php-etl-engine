@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Generic transformers: `email`, `iban` (cleaning, structure and check digits), `bic`, `url`, `uuid`, `split`,
   `coalesce`, `truncate`, `pad`, `replace`, `ascii`, `keep_characters`, `json` and `hash`, with dedicated error codes
   (`invalid_email`, `invalid_iban`, `invalid_bic`, `invalid_url`, `invalid_uuid`, `invalid_json`).
+- `TransformerTrait` and `StringHelper` are public helpers for custom transformers and bridges (previously internal).
 
 ### Changed
 

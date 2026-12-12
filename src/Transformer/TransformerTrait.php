@@ -7,7 +7,7 @@
  * with this source code in the file LICENSE.
  */
 
-namespace Ang3\Component\ETL\Transformer\Generic;
+namespace Ang3\Component\ETL\Transformer;
 
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
 use Ang3\Component\ETL\Exception\InvalidFieldValueException;
@@ -15,11 +15,12 @@ use Ang3\Component\ETL\Exception\UnsupportedFieldValueException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 /**
- * Helpers shared by the generic named transformers: typed access to resolved options, value conversion and errors.
+ * Helpers for the transformers: conversion of the values to strings, typed access to the resolved options, validation
+ * errors carrying the transformer name, and validators of regular expression and timezone options.
  *
- * @internal
+ * Used by the generic transformers, and available to custom transformers and bridges.
  */
-trait GenericTransformerTrait
+trait TransformerTrait
 {
     abstract public function name(): string;
 

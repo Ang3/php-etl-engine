@@ -16,6 +16,8 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Text\StringHelper;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Cleans IBANs and checks what never changes (ISO 13616): the structure and the check digits (modulo 97).
@@ -32,7 +34,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class IbanTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'iban';
 

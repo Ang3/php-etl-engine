@@ -15,6 +15,7 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Transformer\TransformerTrait;
 
 /**
  * Pads a value to a minimum length, e.g. codes whose leading zeros were lost by a spreadsheet ("1000" → "01000").
@@ -23,7 +24,7 @@ use Ang3\Component\ETL\Options\OptionType;
  */
 final class PadTransformer implements FieldTransformerInterface
 {
-    use GenericTransformerTrait;
+    use TransformerTrait;
 
     public const NAME = 'pad';
 

@@ -18,12 +18,12 @@ use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Rule\Condition;
+use Ang3\Component\ETL\Text\StringHelper;
 use Ang3\Component\ETL\Transformer\Generic\BooleanTransformer;
 use Ang3\Component\ETL\Transformer\Generic\CleanTransformer;
 use Ang3\Component\ETL\Transformer\Generic\DateTransformer;
 use Ang3\Component\ETL\Transformer\Generic\MapTransformer;
 use Ang3\Component\ETL\Transformer\Generic\NumberTransformer;
-use Ang3\Component\ETL\Transformer\Generic\StringHelper;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
