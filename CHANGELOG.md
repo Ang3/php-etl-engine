@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, minor versions may contain breaking changes.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-13
 
 First release: a configuration-driven engine normalizing data row by row, for a writer to store the result in an
 intermediate destination.
@@ -40,3 +40,5 @@ intermediate destination.
   translated user-facing messages.
 - **Helpers**: `Dataset` (with a lazy `fromArrays()`), rows, row iterator, context and factories.
 - **Cookbook** in English and French, with tested examples.
+
+[0.1.0]: https://github.com/Ang3/php-etl-engine/releases/tag/v0.1.0
