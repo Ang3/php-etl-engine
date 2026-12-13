@@ -74,12 +74,15 @@ final class StringHelper
             return $value;
         }
 
-        $value = (string) preg_replace('/\p{Mn}+/u', '', u($value)->normalize(UnicodeString::NFD)->toString());
+        $value = u($value)->normalize(UnicodeString::NFD)->toString();
+        $value = (string) preg_replace('/(\p{Latin})\p{Mn}+/u', '$1', $value);
+        $value = u($value)->normalize(UnicodeString::NFC)->toString();
 
         return (string) preg_replace_callback('/[\x{00C0}-\x{024F}\x{1E00}-\x{1EFF}]/u', static function (array $matches): string {
             $ascii = u($matches[0])->ascii()->toString();
 
-            return '' === $ascii || str_contains($ascii, '?') ? $matches[0] : $ascii;
+            // A transliteration made of letters only: "?" or "*" (iconv on musl) means none
+            return 1 === preg_match('/^[A-Za-z]+$/', $ascii) ? $ascii : $matches[0];
         }, $value);
     }
 }

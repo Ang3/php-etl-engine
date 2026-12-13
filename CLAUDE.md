@@ -88,5 +88,5 @@ The cookbook lives in `docs/en/` (default) and `docs/fr/` (same pages, same code
 - `.php-cs-fixer.dist.php` applies `@Symfony` rules plus a required license header on every file; run `bin/fix-code` rather than hand-formatting.
 - `phpstan.neon` runs at `level: max` against `src/` only, with `treatPhpDocTypesAsCertain: false`.
 - Stay compatible with PHP 8.2 (no typed class constants, readonly anonymous classes, property hooks...): the Docker image runs PHP 8.2.
-- Rely on maintained libraries rather than reimplementing (webmozart/assert, symfony/string); a new dependency must be maintained, widely used and justified. No mandatory PHP extension.
+- Rely on maintained libraries rather than reimplementing (webmozart/assert, symfony/string); a new dependency must be maintained, widely used and justified. No PHP extension beyond those required by these libraries and their polyfills (ctype, iconv, filter).
 - The library is not released yet: prefer a clean design over backward compatibility.

@@ -90,4 +90,11 @@ final class ColumnMatchingTest extends TestCase
     {
         return static fn (string $column): bool => \in_array($column, $columns, true);
     }
+
+    public function testAccentsAreRemovedFromTheLatinLettersOnly(): void
+    {
+        self::assertSame('Elodie Ore', \Ang3\Component\ETL\Text\StringHelper::removeAccents('Élodie Øre'));
+        // Untransliterable Latin letters and other scripts are kept, never replaced by "?" or "*"
+        self::assertSame('Əliyev が', \Ang3\Component\ETL\Text\StringHelper::removeAccents('Əliyev が'));
+    }
 }

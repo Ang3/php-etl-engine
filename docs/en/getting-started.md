@@ -8,7 +8,7 @@
 composer require ang3/php-etl-engine ang3/php-etl-normalizer-transformer
 ```
 
-Requires PHP 8.2 or higher. The engine has no other dependency; `ang3/php-etl-normalizer-transformer` brings the
+Requires PHP 8.2 or higher. The engine requires webmozart/assert and symfony/string only; `ang3/php-etl-normalizer-transformer` brings the
 [normalizers](https://github.com/Ang3/php-normalizer) (`clean`, `number`, `date`...) used by the examples.
 
 ## A complete example
