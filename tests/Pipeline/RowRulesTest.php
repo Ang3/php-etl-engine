@@ -27,6 +27,7 @@ use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Pipeline\PipelineBuilder;
 use Ang3\Component\ETL\Result\EtlReport;
 use Ang3\Component\ETL\Result\SkipReason;
+use Ang3\Component\ETL\Tests\Fixtures\DecimalTransformer;
 use Ang3\Component\ETL\Tests\Fixtures\RecordingWriter;
 use PHPUnit\Framework\TestCase;
 
@@ -156,7 +157,7 @@ final class RowRulesTest extends TestCase
             }
         };
 
-        $report = PipelineBuilder::create()->writer($this->writer)->addRowFilter($failing)->build()->process(
+        $report = PipelineBuilder::create()->writer($this->writer)->addTransformer(new DecimalTransformer())->addRowFilter($failing)->build()->process(
             Dataset::fromArrays(new Definition([$this->amountField()], [RowFilterMetadata::create('failing')]), [['Amount' => '1']]),
         );
 
@@ -196,7 +197,7 @@ final class RowRulesTest extends TestCase
     private function amountField(): FieldMetadata
     {
         return new FieldMetadata('amount', source: new FieldSourceMetadata('Amount'), steps: [
-            new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+            new ComponentMetadata('decimal', ['decimal_separator' => ',', 'minor_units' => 2]),
         ]);
     }
 
@@ -205,6 +206,6 @@ final class RowRulesTest extends TestCase
      */
     private function process(Definition $definition, array $rows): EtlReport
     {
-        return PipelineBuilder::create()->writer($this->writer)->build()->process(Dataset::fromArrays($definition, $rows));
+        return PipelineBuilder::create()->writer($this->writer)->addTransformer(new DecimalTransformer())->build()->process(Dataset::fromArrays($definition, $rows));
     }
 }

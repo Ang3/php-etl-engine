@@ -9,6 +9,7 @@
 
 namespace Ang3\Component\ETL\Tests\Documentation;
 
+use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
 use Ang3\Component\ETL\Contract\Enum\FilterPhase;
 use Ang3\Component\ETL\Dataset\Dataset;
 use Ang3\Component\ETL\Definition\Definition;
@@ -101,7 +102,7 @@ final class RecipesTest extends TestCase
         };
 
         // 4. Build the pipeline, with a reusable preset for the amounts
-        $builder = PipelineBuilder::create()->writer($writer);
+        $builder = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer));
         $builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
             new ComponentMetadata('clean'),
             new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),

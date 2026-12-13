@@ -6,6 +6,10 @@
 
 Implémentez `FieldTransformerInterface` : un nom stable, un schéma d'options et la transformation.
 
+Une transformation d'une valeur, sans la ligne (nettoyage, analyse, formatage), s'écrit plutôt comme un
+[normaliseur](https://github.com/Ang3/php-normalizer) : il est réutilisable hors du moteur, et devient un transformer avec
+`NormalizerTransformer`. Écrivez un transformer quand la ligne ou l'exécution sont nécessaires.
+
 ```php
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
@@ -79,11 +83,9 @@ Règles de base :
 
 - `TransformerTrait` (`Ang3\Component\ETL\Transformer`) : `stringify()` (scalaires et `Stringable` en chaîne, sinon une
   erreur `unsupported_field_value`), `invalid()` (une erreur de validation portant le nom du transformer et vos détails),
-  lecture typée des options résolues (`stringOption()`, `boolOption()`, `stringListOption()`…), validateurs d'options
-  d'expression régulière et de fuseau horaire.
-- `StringHelper` (`Ang3\Component\ETL\Text`) : espaces Unicode et caractères invisibles, ponctuation typographique,
-  accents, encodages invalides, changements de casse multioctets — les outils des transformers génériques pour les
-  données sales.
+  lecture typée des options résolues (`stringOption()`, `boolOption()`, `stringListOption()`…).
+- Pour nettoyer du texte (espaces Unicode, caractères invisibles, ponctuation typographique, accents, encodages),
+  utilisez le `StringHelper` de ang3/php-normalizer.
 
 ## Schéma d'options
 
@@ -100,6 +102,9 @@ Règles de base :
 | `itemType`      | Type des éléments d'une `List`, des valeurs d'une `Map`.                                   |
 | `validator`     | `fn (mixed $value): ?string`, renvoie un message d'erreur ou null.                         |
 | `metadata`      | Indications libres pour votre application (par exemple, comment afficher l'option dans un formulaire). |
+
+Pour contrôler les options ensemble (par exemple un minimum inférieur à un maximum), donnez au schéma un validateur qui
+renvoie les messages d'erreur par chemin : `(new OptionsSchema(...))->withValidator(fn (array $options): array => $options['min'] > $options['max'] ? ['max' => 'Le maximum est inférieur au minimum.'] : [])`.
 
 Les options inconnues sont refusées. Chaque violation est rapportée avec son chemin, par exemple
 `fields[3].steps[1].options.decimal_separator`. Les schémas sont consultables (`definitions()`) : vous pouvez en générer
@@ -123,7 +128,7 @@ $builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
 steps: [new ComponentMetadata('eur_amount')],
 ```
 
-Ou avec des instances : `new ChainTransformer('eur_amount', [[new CleanTransformer(), []], [new NumberTransformer(), ['minor_units' => 2]]])`.
+Ou avec des instances : `new ChainTransformer('eur_amount', [[new NormalizerTransformer('clean', CleanNormalizer::class), []], [new NormalizerTransformer('number', NumberNormalizer::class), ['minor_units' => 2]]])`.
 Les options des étapes enchaînées sont validées à la création de la chaîne.
 
 ## Valider une configuration sans données

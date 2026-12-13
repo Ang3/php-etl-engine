@@ -15,8 +15,8 @@ use Ang3\Component\ETL\Exception\UnsupportedFieldValueException;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 
 /**
- * Helpers for the transformers: conversion of the values to strings, typed access to the resolved options, validation
- * errors carrying the transformer name, and validators of regular expression and timezone options.
+ * Helpers for the transformers: conversion of the values to strings, typed access to the resolved options, and
+ * validation errors carrying the transformer name.
  *
  * Used by the generic transformers, and available to custom transformers and bridges.
  */
@@ -141,39 +141,5 @@ trait TransformerTrait
         \assert(\is_array($value));
 
         return $value;
-    }
-
-    /**
-     * Validator of a regular expression option.
-     *
-     * @return \Closure(mixed): (string|null)
-     */
-    protected static function regexValidator(): \Closure
-    {
-        return static fn (mixed $value): ?string => \is_string($value) && false === @preg_match($value, '')
-            ? sprintf('The regular expression "%s" is invalid.', $value)
-            : null;
-    }
-
-    /**
-     * Validator of a timezone identifier option.
-     *
-     * @return \Closure(mixed): (string|null)
-     */
-    protected static function timezoneValidator(): \Closure
-    {
-        return static function (mixed $value): ?string {
-            if (!\is_string($value)) {
-                return null;
-            }
-
-            try {
-                new \DateTimeZone($value);
-            } catch (\Exception) {
-                return sprintf('The timezone "%s" is invalid.', $value);
-            }
-
-            return null;
-        };
     }
 }

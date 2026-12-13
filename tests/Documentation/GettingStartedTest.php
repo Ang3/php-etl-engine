@@ -9,6 +9,7 @@
 
 namespace Ang3\Component\ETL\Tests\Documentation;
 
+use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Dataset\Dataset;
 use Ang3\Component\ETL\Error\EtlError;
@@ -69,7 +70,7 @@ final class GettingStartedTest extends TestCase
             }
         });
 
-        $report = PipelineBuilder::create()->writer($writer)->buildEngine()->process($dataset);
+        $report = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer))->buildEngine()->process($dataset);
 
         self::assertSame(2, $report->processedRows());
         self::assertSame(1, $report->validRows());

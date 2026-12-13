@@ -5,10 +5,11 @@
 ## Installation
 
 ```bash
-composer require ang3/php-etl-engine
+composer require ang3/php-etl-engine ang3/php-etl-normalizer-transformer
 ```
 
-Nécessite PHP 8.2 ou plus. Aucune autre dépendance.
+Nécessite PHP 8.2 ou plus. Le moteur n'a pas d'autre dépendance ; `ang3/php-etl-normalizer-transformer` apporte les
+[normaliseurs](https://github.com/Ang3/php-normalizer) (`clean`, `number`, `date`…) utilisés par les exemples.
 
 ## Un exemple complet
 
@@ -16,6 +17,7 @@ Normaliser un export CSV de commandes : la colonne d'identifiant peut s'appeler 
 une virgule décimale et un symbole monétaire, les dates sont au format jour/mois/année.
 
 ```php
+use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Dataset\Dataset;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
@@ -69,7 +71,7 @@ $writer = new CallbackWriter(function (ProcessedRow $row, ContextInterface $cont
 });
 
 // 4. Construire et exécuter
-$engine = PipelineBuilder::create()->writer($writer)->buildEngine();
+$engine = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer))->buildEngine();
 $report = $engine->process($dataset);
 
 printf('%d rows, %d valid, %d invalid', $report->processedRows(), $report->validRows(), $report->invalidRows());
@@ -83,7 +85,8 @@ attendu dans leurs paramètres.
 
 `PipelineBuilder` monte un `DefaultPipeline` avec :
 
-- les [transformers génériques](transformers.md) enregistrés par défaut (ajoutez les vôtres avec `addTransformer()`) ;
+- les [transformers génériques](transformers.md) enregistrés par défaut (ajoutez les vôtres avec `addTransformer()`, et les
+  normaliseurs avec `NormalizerTransformers::register()`) ;
 - un validateur de configuration qui utilise le même registre : la configuration est contrôlée avant la première ligne ;
 - une [recherche des colonnes](data-structure.md) tolérante (casse, espaces, accents) et une validation de la structure
   des données quand leurs colonnes sont connues ;

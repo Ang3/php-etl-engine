@@ -15,30 +15,34 @@ application's own configuration, whatever its format.
 Features
 --------
 
-  * **26 generic transformers** built for dirty data: text (`clean`, `case`, `split`, `truncate`, `pad`, `replace`,
-    `ascii`...), numbers (exact, any notation), dates (formats, timezones, spreadsheet serials), emails, IBAN, BIC,
-    URL, UUID, JSON, hashes — plus your own, and reusable presets. Validation against maintained references
-    (Symfony constraints), countries and currencies, phone numbers and person names come as
-    [separate bridges](docs/en/transformers.md#bridges).
+  * **Named transformations** with options, chained per field, plus your own and reusable presets. The engine ships the
+    transformers relying on the row (`default`, `constant`, `coalesce`, `template`); the normalization of the values —
+    text, numbers (exact, any notation), dates, emails, IBAN, phone numbers, countries, amounts... — comes from the
+    [normalizers](https://github.com/Ang3/php-normalizer), registered with
+    [ang3/php-etl-normalizer-transformer](https://github.com/Ang3/php-etl-normalizer-transformer).
+    Validation against maintained references (Symfony constraints) comes with `ang3/php-etl-validator-transformer`.
   * **Row filters and validators**, one row at a time: blank or total lines, business exclusions, conditional required
     values, comparisons.
   * **Tolerant column lookup** (case, spacing, accents) and **validation of the data structure** before the first row,
     with suggestions for the missing columns — usable on its own.
   * **Streaming**: rows are read, processed and written one at a time; batch writers; progress observers.
   * **Actionable report**: errors by code, field and stage, invalid rows by code, skipped rows by reason, invalid ratio.
-  * **No dependency** beyond PHP 8.2.
+  * **No dependency** beyond PHP 8.2 (and webmozart/assert).
 
 Installation
 ------------
 
 ```bash
 composer require ang3/php-etl-engine
+# The normalizers, to clean and parse the values
+composer require ang3/php-etl-normalizer-transformer
 ```
 
 Usage
 -----
 
 ```php
+use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
 use Ang3\Component\ETL\Dataset\Dataset;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
@@ -55,7 +59,7 @@ $fields = [
     ),
 ];
 
-$engine = PipelineBuilder::create()->writer($myWriter)->buildEngine();
+$engine = NormalizerTransformers::register(PipelineBuilder::create()->writer($myWriter))->buildEngine();
 $report = $engine->process(Dataset::fromArrays($fields, $rows));
 ```
 

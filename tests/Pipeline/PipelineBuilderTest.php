@@ -18,6 +18,7 @@ use Ang3\Component\ETL\Pipeline\PipelineBuilder;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
 use Ang3\Component\ETL\Tests\Fixtures\ArrayDataset;
 use Ang3\Component\ETL\Tests\Fixtures\CallableFieldTransformer;
+use Ang3\Component\ETL\Tests\Fixtures\DecimalTransformer;
 use Ang3\Component\ETL\Tests\Fixtures\RecordingWriter;
 use Ang3\Component\ETL\Transformer\ChainTransformer;
 use PHPUnit\Framework\TestCase;
@@ -28,8 +29,8 @@ final class PipelineBuilderTest extends TestCase
     {
         $builder = PipelineBuilder::create();
 
-        self::assertTrue($builder->getTransformers()->has('date'));
-        self::assertTrue($builder->getTransformers()->has('number'));
+        self::assertTrue($builder->getTransformers()->has('template'));
+        self::assertTrue($builder->getTransformers()->has('coalesce'));
     }
 
     public function testAWriterIsRequired(): void
@@ -43,10 +44,10 @@ final class PipelineBuilderTest extends TestCase
     public function testBuildsAnEngineUsingTheSharedRegistry(): void
     {
         $writer = new RecordingWriter();
-        $builder = PipelineBuilder::create()->writer($writer);
+        $builder = PipelineBuilder::create()->writer($writer)->addTransformer(new CallableFieldTransformer('trim', static fn (mixed $value): mixed => \is_string($value) ? trim($value) : $value))->addTransformer(new DecimalTransformer());
         $builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
-            new ComponentMetadata('clean'),
-            new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+            new ComponentMetadata('trim'),
+            new ComponentMetadata('decimal', ['decimal_separator' => ',', 'minor_units' => 2]),
         ], $builder->getTransformers()));
 
         $engine = $builder->buildEngine();
@@ -66,7 +67,7 @@ final class PipelineBuilderTest extends TestCase
         $registry = new ComponentRegistry([new CallableFieldTransformer('upper', static fn (mixed $value): string => strtoupper((string) $value))], 'transformer');
 
         $report = PipelineBuilder::create()->transformers($registry)->writer($writer)->build()->process(new ArrayDataset(
-            [new FieldMetadata('a', steps: [new ComponentMetadata('upper')]), new FieldMetadata('b', steps: [new ComponentMetadata('date')])],
+            [new FieldMetadata('a', steps: [new ComponentMetadata('upper')]), new FieldMetadata('b', steps: [new ComponentMetadata('template', ['template' => '{a}'])])],
             [new IndexedRowMetadata(['a' => 'x'], 0)],
         ));
 

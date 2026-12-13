@@ -5,10 +5,11 @@
 ## Installation
 
 ```bash
-composer require ang3/php-etl-engine
+composer require ang3/php-etl-engine ang3/php-etl-normalizer-transformer
 ```
 
-Requires PHP 8.2 or higher. No other dependency.
+Requires PHP 8.2 or higher. The engine has no other dependency; `ang3/php-etl-normalizer-transformer` brings the
+[normalizers](https://github.com/Ang3/php-normalizer) (`clean`, `number`, `date`...) used by the examples.
 
 ## A complete example
 
@@ -16,6 +17,7 @@ Normalize a CSV export of orders: the identifier column may be named `Order ID` 
 and a currency symbol, dates are written day/month/year.
 
 ```php
+use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Dataset\Dataset;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
@@ -69,7 +71,7 @@ $writer = new CallbackWriter(function (ProcessedRow $row, ContextInterface $cont
 });
 
 // 4. Build and run
-$engine = PipelineBuilder::create()->writer($writer)->buildEngine();
+$engine = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer))->buildEngine();
 $report = $engine->process($dataset);
 
 printf('%d rows, %d valid, %d invalid', $report->processedRows(), $report->validRows(), $report->invalidRows());
@@ -83,7 +85,8 @@ format in their parameters.
 
 `PipelineBuilder` wires a `DefaultPipeline` with:
 
-- the [generic transformers](transformers.md) registered by default (add yours with `addTransformer()`);
+- the [generic transformers](transformers.md) registered by default (add yours with `addTransformer()`, and the
+  normalizers with `NormalizerTransformers::register()`);
 - a configuration validator using the same registry: the configuration is checked before the first row;
 - a tolerant [column lookup](data-structure.md) (case, spacing, accents) and a structure validation of the data when its
   columns are known;

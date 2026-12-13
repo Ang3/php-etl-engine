@@ -17,6 +17,7 @@ use Ang3\Component\ETL\Metadata\FieldSourceMetadata;
 use Ang3\Component\ETL\Metadata\FieldTargetMetadata;
 use Ang3\Component\ETL\Metadata\RowFilterMetadata;
 use Ang3\Component\ETL\Observer\ProgressObserver;
+use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
 use Ang3\Component\ETL\Pipeline\PipelineBuilder;
 use Ang3\Component\ETL\Result\EtlReport;
 use Ang3\Component\ETL\Transformer\ChainTransformer;
@@ -56,7 +57,7 @@ $definition = new Definition(
 $writer = new StagingTableWriter($pdo, $importId);
 
 // 4. Build the pipeline, with a reusable preset for the amounts and a progress report
-$builder = PipelineBuilder::create()->writer($writer);
+$builder = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer));
 $builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
     new ComponentMetadata('clean'),
     new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),

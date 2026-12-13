@@ -13,7 +13,9 @@ use Ang3\Component\ETL\Contract\FieldTransformerInterface;
 use Ang3\Component\ETL\Registry\ComponentRegistry;
 
 /**
- * Entry point to the generic named transformers shipped with the library.
+ * Entry point to the generic named transformers shipped with the library: the transformers relying on the row (default
+ * values, constants, first filled value, templates). The normalization of the values (text, numbers, dates...) is
+ * provided by the normalizers, through ang3/php-etl-normalizer-transformer.
  */
 final class GenericTransformers
 {
@@ -23,31 +25,10 @@ final class GenericTransformers
     public static function all(): array
     {
         return [
-            new CleanTransformer(),
-            new CaseTransformer(),
             new DefaultValueTransformer(),
             new ConstantTransformer(),
-            new MapTransformer(),
-            new RegexExtractTransformer(),
-            new RegexReplaceTransformer(),
-            new NumberTransformer(),
-            new BooleanTransformer(),
-            new DateTransformer(),
-            new TemplateTransformer(),
-            new EmailTransformer(),
-            new IbanTransformer(),
-            new BicTransformer(),
-            new UrlTransformer(),
-            new UuidTransformer(),
-            new SplitTransformer(),
             new CoalesceTransformer(),
-            new TruncateTransformer(),
-            new PadTransformer(),
-            new ReplaceTransformer(),
-            new AsciiTransformer(),
-            new KeepCharactersTransformer(),
-            new JsonTransformer(),
-            new HashTransformer(),
+            new TemplateTransformer(),
         ];
     }
 

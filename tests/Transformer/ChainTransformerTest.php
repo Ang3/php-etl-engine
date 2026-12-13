@@ -15,10 +15,10 @@ use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
 use Ang3\Component\ETL\Metadata\RowMetadata;
+use Ang3\Component\ETL\Tests\Fixtures\CallableFieldTransformer;
+use Ang3\Component\ETL\Tests\Fixtures\DecimalTransformer;
 use Ang3\Component\ETL\Transformer\ChainTransformer;
-use Ang3\Component\ETL\Transformer\Generic\CleanTransformer;
 use Ang3\Component\ETL\Transformer\Generic\GenericTransformers;
-use Ang3\Component\ETL\Transformer\Generic\NumberTransformer;
 use PHPUnit\Framework\TestCase;
 
 final class ChainTransformerTest extends TestCase
@@ -26,8 +26,8 @@ final class ChainTransformerTest extends TestCase
     public function testStepsRunInOrder(): void
     {
         $chain = new ChainTransformer('eur_amount', [
-            [new CleanTransformer(), []],
-            [new NumberTransformer(), ['decimal_separator' => ',', 'minor_units' => 2]],
+            [new CallableFieldTransformer('trim', static fn (mixed $value): mixed => \is_string($value) ? trim($value) : $value), []],
+            [new DecimalTransformer(), ['decimal_separator' => ',', 'minor_units' => 2]],
         ]);
 
         self::assertSame('eur_amount', $chain->name());
@@ -38,9 +38,9 @@ final class ChainTransformerTest extends TestCase
     public function testCreatedFromDeclarativeSteps(): void
     {
         $chain = ChainTransformer::fromRegistry('eur_amount', [
-            new ComponentMetadata('clean'),
-            new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
-        ], GenericTransformers::registry());
+            new ComponentMetadata('trim'),
+            new ComponentMetadata('decimal', ['decimal_separator' => ',', 'minor_units' => 2]),
+        ], GenericTransformers::registry([new CallableFieldTransformer('trim', static fn (mixed $value): mixed => \is_string($value) ? trim($value) : $value), new DecimalTransformer()]));
 
         self::assertSame(1999, $chain->transform('19,99', [], new FieldMetadata('amount'), $this->makeContext()));
     }
@@ -48,7 +48,7 @@ final class ChainTransformerTest extends TestCase
     public function testInvalidStepOptionsFailOnCreation(): void
     {
         try {
-            new ChainTransformer('eur_amount', [[new CleanTransformer(), []], [new NumberTransformer(), ['decimal_separator' => ';']]]);
+            new ChainTransformer('eur_amount', [[new CallableFieldTransformer('trim', static fn (mixed $value): mixed => \is_string($value) ? trim($value) : $value), []], [new DecimalTransformer(), ['decimal_separator' => ';']]]);
             self::fail('An exception was expected.');
         } catch (InvalidConfigurationException $exception) {
             self::assertSame('steps[1].options.decimal_separator', $exception->violations()[0]->path);

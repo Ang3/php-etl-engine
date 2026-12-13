@@ -19,12 +19,19 @@ use Ang3\Component\ETL\Exception\InvalidConfigurationException;
  * Resolution applies the defaults, rejects unknown keys and checks types, allowed values and custom validators.
  * It collects every violation before failing, with paths relative to the options (e.g. "formats[1]").
  */
-final readonly class OptionsSchema
+final class OptionsSchema
 {
     /**
      * @var array<string, OptionDefinition>
      */
-    private array $definitions;
+    private readonly array $definitions;
+
+    /**
+     * Validator of the resolved options as a whole.
+     *
+     * @var (\Closure(array<string, mixed>): array<string, string>)|null
+     */
+    private ?\Closure $validator = null;
 
     public function __construct(OptionDefinition ...$definitions)
     {
@@ -39,6 +46,21 @@ final readonly class OptionsSchema
         }
 
         $this->definitions = $indexed;
+    }
+
+    /**
+     * Returns a copy of the schema validating the resolved options as a whole, once every option is valid: e.g. to compare
+     * two options, or to check them with the component they configure.
+     *
+     * @param \Closure(array<string, mixed>): array<string, string> $validator returns the error messages by path (e.g.
+     *                                                                         "max" or "formats[1]"), empty when valid
+     */
+    public function withValidator(\Closure $validator): self
+    {
+        $schema = clone $this;
+        $schema->validator = $validator;
+
+        return $schema;
     }
 
     public static function empty(): self
@@ -114,6 +136,18 @@ final readonly class OptionsSchema
             }
 
             $resolved[$name] = $this->castValue($definition->type, $options[$name]);
+        }
+
+        if ([] === $violations && null !== $this->validator) {
+            foreach (($this->validator)($resolved) as $path => $message) {
+                $option = (string) preg_replace('/[.\[].*$/', '', $path);
+                $violations[] = new ConfigurationViolation(
+                    path: $path,
+                    code: ConfigurationViolationCode::InvalidOptionValue,
+                    message: $message,
+                    parameters: ['option' => $option],
+                );
+            }
         }
 
         if ([] !== $violations) {
