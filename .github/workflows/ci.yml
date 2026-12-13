@@ -2,23 +2,45 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  # The documentation requires the normalizer transformers, which require this package: give its version
+  COMPOSER_ROOT_VERSION: 0.1.x-dev
+
 jobs:
   tests:
     name: Tests (PHP ${{ matrix.php-version }})
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main
     strategy:
       fail-fast: false
       matrix:
         php-version: ['8.2', '8.3', '8.4']
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: main
+
+      # Development only: the sibling repositories, read through path repositories until they are released
+      - uses: actions/checkout@v4
+        with:
+          repository: Ang3/php-normalizer
+          ref: main
+          path: php-normalizer
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Ang3/php-etl-normalizer-transformer
+          ref: main
+          path: php-etl-normalizer-transformer
 
       - name: Set up PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
@@ -29,8 +51,8 @@ jobs:
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
-          path: vendor
-          key: composer-${{ matrix.php-version }}-${{ hashFiles('composer.lock') }}
+          path: main/vendor
+          key: composer-${{ matrix.php-version }}-${{ hashFiles('main/composer.lock') }}
           restore-keys: composer-${{ matrix.php-version }}-
 
       - name: Install dependencies
@@ -42,8 +64,26 @@ jobs:
   static-analysis:
     name: Static analysis
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: main
+
+      # Development only: the sibling repositories, read through path repositories until they are released
+      - uses: actions/checkout@v4
+        with:
+          repository: Ang3/php-normalizer
+          ref: main
+          path: php-normalizer
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Ang3/php-etl-normalizer-transformer
+          ref: main
+          path: php-etl-normalizer-transformer
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -54,8 +94,8 @@ jobs:
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
-          path: vendor
-          key: composer-8.2-${{ hashFiles('composer.lock') }}
+          path: main/vendor
+          key: composer-8.2-${{ hashFiles('main/composer.lock') }}
           restore-keys: composer-8.2-
 
       - name: Install dependencies
@@ -67,8 +107,26 @@ jobs:
   code-style:
     name: Code style
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: main
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: main
+
+      # Development only: the sibling repositories, read through path repositories until they are released
+      - uses: actions/checkout@v4
+        with:
+          repository: Ang3/php-normalizer
+          ref: main
+          path: php-normalizer
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Ang3/php-etl-normalizer-transformer
+          ref: main
+          path: php-etl-normalizer-transformer
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -79,8 +137,8 @@ jobs:
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
-          path: vendor
-          key: composer-8.2-${{ hashFiles('composer.lock') }}
+          path: main/vendor
+          key: composer-8.2-${{ hashFiles('main/composer.lock') }}
           restore-keys: composer-8.2-
 
       - name: Install dependencies
