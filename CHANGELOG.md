@@ -40,7 +40,8 @@ intermediate destination.
   report and duration — every counter bounded by distinct keys, never by rows.
 - **Errors**: validation and technical errors with stable codes, precise stages and structured parameters, for
   translated user-facing messages.
-- **Helpers**: `Dataset` (with a lazy `fromArrays()`), rows, row iterator, context and factories.
+- **Helpers**: `Dataset` (with a lazy `fromArrays()`), rows, row iterator, context and factories; the comparisons of
+  names and values ignore the accents with symfony/string.
 - **Cookbook** in English and French, with tested examples.
 
 [0.1.0]: https://github.com/Ang3/php-etl-engine/releases/tag/v0.1.0

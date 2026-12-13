@@ -9,9 +9,13 @@
 
 namespace Ang3\Component\ETL\Text;
 
+use Symfony\Component\String\UnicodeString;
+
+use function Symfony\Component\String\u;
+
 /**
  * The string operations the engine needs to compare dirty names and values (columns, row conditions): Unicode spaces and
- * invisible characters, accents, lower case.
+ * invisible characters, accents (with symfony/string), lower case.
  *
  * To clean values, use the normalizers (ang3/php-normalizer), whose StringHelper covers much more.
  *
@@ -47,32 +51,9 @@ final class StringHelper
         "\u{FEFF}", // byte order mark / zero width no-break space
     ];
 
-    /**
-     * Accented Latin characters and their unaccented equivalent, used when ext-intl is not loaded.
-     */
-    private const ACCENTS = [
-        'À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Ã' => 'A', 'Ä' => 'A', 'Å' => 'A', 'Æ' => 'AE', 'Ç' => 'C',
-        'È' => 'E', 'É' => 'E', 'Ê' => 'E', 'Ë' => 'E', 'Ì' => 'I', 'Í' => 'I', 'Î' => 'I', 'Ï' => 'I',
-        'Ð' => 'D', 'Ñ' => 'N', 'Ò' => 'O', 'Ó' => 'O', 'Ô' => 'O', 'Õ' => 'O', 'Ö' => 'O', 'Ø' => 'O',
-        'Ù' => 'U', 'Ú' => 'U', 'Û' => 'U', 'Ü' => 'U', 'Ý' => 'Y', 'Þ' => 'TH', 'ß' => 'ss',
-        'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'å' => 'a', 'æ' => 'ae', 'ç' => 'c',
-        'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
-        'ð' => 'd', 'ñ' => 'n', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o', 'ø' => 'o',
-        'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u', 'ý' => 'y', 'þ' => 'th', 'ÿ' => 'y',
-        'Œ' => 'OE', 'œ' => 'oe', 'Š' => 'S', 'š' => 's', 'Ž' => 'Z', 'ž' => 'z', 'Ÿ' => 'Y',
-        'Ā' => 'A', 'ā' => 'a', 'Ă' => 'A', 'ă' => 'a', 'Ą' => 'A', 'ą' => 'a', 'Ć' => 'C', 'ć' => 'c',
-        'Č' => 'C', 'č' => 'c', 'Ď' => 'D', 'ď' => 'd', 'Đ' => 'D', 'đ' => 'd', 'Ē' => 'E', 'ē' => 'e',
-        'Ė' => 'E', 'ė' => 'e', 'Ę' => 'E', 'ę' => 'e', 'Ě' => 'E', 'ě' => 'e', 'Ğ' => 'G', 'ğ' => 'g',
-        'Ī' => 'I', 'ī' => 'i', 'Į' => 'I', 'į' => 'i', 'İ' => 'I', 'ı' => 'i', 'Ł' => 'L', 'ł' => 'l',
-        'Ń' => 'N', 'ń' => 'n', 'Ň' => 'N', 'ň' => 'n', 'Ō' => 'O', 'ō' => 'o', 'Ő' => 'O', 'ő' => 'o',
-        'Ř' => 'R', 'ř' => 'r', 'Ś' => 'S', 'ś' => 's', 'Ş' => 'S', 'ş' => 's', 'Ť' => 'T', 'ť' => 't',
-        'Ū' => 'U', 'ū' => 'u', 'Ů' => 'U', 'ů' => 'u', 'Ű' => 'U', 'ű' => 'u', 'Ź' => 'Z', 'ź' => 'z',
-        'Ż' => 'Z', 'ż' => 'z',
-    ];
-
     public static function lower(string $value): string
     {
-        return \function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+        return 1 === preg_match('//u', $value) ? u($value)->lower()->toString() : strtolower($value);
     }
 
     /**
@@ -84,18 +65,21 @@ final class StringHelper
     }
 
     /**
-     * Removes the accents ("Élodie" gives "Elodie"), with ext-intl when loaded, else with a table of Latin characters.
+     * Removes the accents of the Latin letters ("Élodie" gives "Elodie"), with symfony/string: the diacritics are removed
+     * from the canonical decomposition, and the Latin letters without decomposition ("Ø", "Æ"...) are transliterated.
      */
-    public static function removeAccents(string $value, ?bool $useIntl = null): string
+    public static function removeAccents(string $value): string
     {
-        if (($useIntl ?? class_exists(\Normalizer::class)) && 1 === preg_match('//u', $value)) {
-            $decomposed = \Normalizer::normalize($value, \Normalizer::FORM_D);
-
-            if (\is_string($decomposed)) {
-                $value = preg_replace('/\p{Mn}+/u', '', $decomposed) ?? $value;
-            }
+        if (1 !== preg_match('//u', $value) || 1 !== preg_match('/[^\x00-\x7F]/', $value)) {
+            return $value;
         }
 
-        return strtr($value, self::ACCENTS);
+        $value = (string) preg_replace('/\p{Mn}+/u', '', u($value)->normalize(UnicodeString::NFD)->toString());
+
+        return (string) preg_replace_callback('/[\x{00C0}-\x{024F}\x{1E00}-\x{1EFF}]/u', static function (array $matches): string {
+            $ascii = u($matches[0])->ascii()->toString();
+
+            return '' === $ascii || str_contains($ascii, '?') ? $matches[0] : $ascii;
+        }, $value);
     }
 }

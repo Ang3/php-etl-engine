@@ -2,7 +2,11 @@ PHP ETL Engine
 ==============
 
 [![CI](https://github.com/Ang3/php-etl-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ang3/php-etl-engine/actions/workflows/ci.yml)
-[![PHP Version Require](https://img.shields.io/badge/php-%3E%3D8.2-8892BF.svg)](composer.json)
+[![PHP Version Require](https://poser.pugx.org/ang3/php-etl-engine/require/php)](https://packagist.org/packages/ang3/php-etl-engine)
+[![Latest Stable Version](https://poser.pugx.org/ang3/php-etl-engine/v/stable)](https://packagist.org/packages/ang3/php-etl-engine)
+[![Latest Unstable Version](https://poser.pugx.org/ang3/php-etl-engine/v/unstable)](https://packagist.org/packages/ang3/php-etl-engine)
+[![Total Downloads](https://poser.pugx.org/ang3/php-etl-engine/downloads)](https://packagist.org/packages/ang3/php-etl-engine)
+[![License](https://poser.pugx.org/ang3/php-etl-engine/license)](https://packagist.org/packages/ang3/php-etl-engine)
 
 The PHP ETL Engine **normalizes data row by row**, typically before storing it in a staging table. For each source row
 it produces a normalized, typed row, a status and actionable errors — without failing the whole run on the first mistake,
@@ -27,7 +31,7 @@ Features
     with suggestions for the missing columns — usable on its own.
   * **Streaming**: rows are read, processed and written one at a time; batch writers; progress observers.
   * **Actionable report**: errors by code, field and stage, invalid rows by code, skipped rows by reason, invalid ratio.
-  * **No dependency** beyond PHP 8.2 (and webmozart/assert).
+  * **Light**: PHP 8.2, webmozart/assert and symfony/string only.
 
 Installation
 ------------
