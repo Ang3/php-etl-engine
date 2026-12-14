@@ -38,28 +38,6 @@
     "friendsofphp/php-cs-fixer": "^3.92",
     "ang3/php-etl-normalizer-transformer": "^0.1"
   },
-  "repositories": [
-    {
-      "type": "path",
-      "url": "../php-etl-normalizer-transformer",
-      "options": {
-        "symlink": true,
-        "versions": {
-          "ang3/php-etl-normalizer-transformer": "0.1.0"
-        }
-      }
-    },
-    {
-      "type": "path",
-      "url": "../php-normalizer",
-      "options": {
-        "symlink": true,
-        "versions": {
-          "ang3/php-normalizer": "0.1.0"
-        }
-      }
-    }
-  ],
   "extra": {
     "branch-alias": {
       "dev-main": "0.1.x-dev",

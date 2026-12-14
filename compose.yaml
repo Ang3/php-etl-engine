@@ -5,9 +5,6 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./:/app
-      # Development only: the documentation uses the normalizers, read from the sibling repositories until released
-      - ../php-normalizer:/php-normalizer
-      - ../php-etl-normalizer-transformer:/php-etl-normalizer-transformer
     working_dir: /app
     environment:
       # The documentation requires the normalizer transformers, which require this package: give its version
