@@ -118,16 +118,16 @@ use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Transformer\ChainTransformer;
 
 $builder = PipelineBuilder::create()->writer($writer);
-$builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
+$builder->addTransformer(ChainTransformer::fromRegistry('decimal_amount', [
     new ComponentMetadata('clean'),
-    new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+    new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string']),
 ], $builder->getTransformers()));
 
 // then, in any field
-steps: [new ComponentMetadata('eur_amount')],
+steps: [new ComponentMetadata('decimal_amount')],
 ```
 
-Or with instances: `new ChainTransformer('eur_amount', [[new NormalizerTransformer('clean', CleanNormalizer::class), []], [new NormalizerTransformer('number', NumberNormalizer::class), ['minor_units' => 2]]])`.
+Or with instances: `new ChainTransformer('decimal_amount', [[new NormalizerTransformer('clean', CleanNormalizer::class), []], [new NormalizerTransformer('number', NumberNormalizer::class), ['precision' => 2, 'output' => 'string']]])`.
 The options of the chained steps are validated when the chain is created.
 
 ## Validating a configuration without data

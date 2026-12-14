@@ -14,7 +14,7 @@ Nécessite PHP 8.2 ou plus. Le moteur ne requiert que webmozart/assert et symfon
 ## Un exemple complet
 
 Normaliser un export CSV de commandes : la colonne d'identifiant peut s'appeler `Order ID` ou `order_id`, les totaux ont
-une virgule décimale et un symbole monétaire, les dates sont au format jour/mois/année.
+une virgule décimale, les dates sont au format jour/mois/année.
 
 ```php
 use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
@@ -40,7 +40,7 @@ $fields = [
         reference: 'amount',
         source: new FieldSourceMetadata('Total'),
         target: new FieldTargetMetadata('order', 'amount'),
-        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2])],
+        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string'])],
     ),
     new FieldMetadata(
         reference: 'ordered_at',
@@ -52,7 +52,7 @@ $fields = [
 
 // 2. Fournir les lignes (n'importe quel iterable : un générateur les lit en flux depuis le fichier)
 $rows = [
-    ['order_id' => ' A-001 ', 'Total' => '1 234,50 €', 'Order date' => '15/01/2024'],
+    ['order_id' => ' A-001 ', 'Total' => '1 234,50', 'Order date' => '15/01/2024'],
     ['order_id' => 'A-002', 'Total' => 'abc', 'Order date' => '31/02/2024'],
 ];
 $dataset = Dataset::fromArrays($fields, $rows, firstSourceLineNumber: 2);
@@ -77,7 +77,7 @@ $report = $engine->process($dataset);
 printf('%d rows, %d valid, %d invalid', $report->processedRows(), $report->validRows(), $report->invalidRows());
 ```
 
-La première ligne donne `['reference' => 'A-001', 'amount' => 123450, 'ordered_at' => DateTimeImmutable(2024-01-15 00:00 Europe/Paris)]`.
+La première ligne donne `['reference' => 'A-001', 'amount' => '1234.50', 'ordered_at' => DateTimeImmutable(2024-01-15 00:00 Europe/Paris)]`.
 La seconde est invalide : deux erreurs (`invalid_number` sur `amount`, `invalid_date` sur `ordered_at`), avec le format
 attendu dans leurs paramètres.
 

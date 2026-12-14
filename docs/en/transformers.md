@@ -12,8 +12,8 @@ by default; outside the builder, use `GenericTransformers::registry()` or `Gener
 | [`coalesce`](#coalesce) | First filled value among several     |
 | [`template`](#template) | Build a text from other values       |
 
-The normalization of the values — text, numbers, dates, booleans, emails, IBAN... — is the job of the
-[normalizers](#normalizers).
+The other transformations — cleaning, parsing and validating the values — are transformers registered on the builder:
+yours ([custom transformers](custom-transformers.md)), or those of the [bridges](#bridges).
 
 ---
 
@@ -60,10 +60,10 @@ spaces or accents (`{Customer number}`). `{@value}` is the value received by the
 
 Errors: `missing_template_value`, `unsupported_field_value`.
 
-## Normalizers
+## Normalizers as transformers
 
-The [normalizers](https://github.com/Ang3/php-normalizer) clean, parse, validate and format one value, without
-dependency on the engine. `ang3/php-etl-normalizer-transformer` makes them transformers:
+`ang3/php-etl-normalizer-transformer` turns the normalizers of [ang3/php-normalizer](https://github.com/Ang3/php-normalizer)
+— a standalone library, usable without the engine — into transformers:
 
 ```php
 use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
@@ -72,7 +72,7 @@ use Ang3\Component\Normalizer\Phone\PhoneNormalizer;
 // The generic normalizers (clean, case, number, date, boolean, email, iban, map, split...), plus others by name
 NormalizerTransformers::register($builder, ['phone' => PhoneNormalizer::class]);
 
-new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2, 'rounding' => 'half_up']);
+new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'rounding' => 'half_up']);
 ```
 
 The options of a step are the parameters of the constructor of the normalizer, in snake case (`decimal_separator` for

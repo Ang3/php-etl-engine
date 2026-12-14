@@ -20,11 +20,12 @@ Features
 --------
 
   * **Named transformations** with options, chained per field, plus your own and reusable presets. The engine ships the
-    transformers relying on the row (`default`, `constant`, `coalesce`, `template`); the normalization of the values —
-    text, numbers (exact, any notation), dates, emails, IBAN, phone numbers, countries, amounts... — comes from the
-    [normalizers](https://github.com/Ang3/php-normalizer), registered with
-    [ang3/php-etl-normalizer-transformer](https://github.com/Ang3/php-etl-normalizer-transformer).
-    Validation against maintained references (Symfony constraints) comes with `ang3/php-etl-validator-transformer`.
+    transformers relying on the row (`default`, `constant`, `coalesce`, `template`); the other ones are registered on the
+    builder — yours, or those of bridges:
+    [ang3/php-etl-normalizer-transformer](https://github.com/Ang3/php-etl-normalizer-transformer) turns the normalizers
+    of the standalone library [ang3/php-normalizer](https://github.com/Ang3/php-normalizer) (text, numbers, dates,
+    emails, IBAN, phone numbers, amounts...) into transformers, and `ang3/php-etl-validator-transformer` validates with
+    any Symfony constraint.
   * **Row filters and validators**, one row at a time: blank or total lines, business exclusions, conditional required
     values, comparisons.
   * **Tolerant column lookup** (case, spacing, accents) and **validation of the data structure** before the first row,
@@ -59,7 +60,7 @@ $fields = [
         reference: 'amount',
         source: new FieldSourceMetadata(key: 'Total', aliases: ['Amount']),
         target: new FieldTargetMetadata('order', 'amount'),
-        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2])],
+        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string'])],
     ),
 ];
 

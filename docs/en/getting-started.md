@@ -13,8 +13,8 @@ Requires PHP 8.2 or higher. The engine requires webmozart/assert and symfony/str
 
 ## A complete example
 
-Normalize a CSV export of orders: the identifier column may be named `Order ID` or `order_id`, totals use a decimal comma
-and a currency symbol, dates are written day/month/year.
+Normalize a CSV export of orders: the identifier column may be named `Order ID` or `order_id`, totals use a decimal comma,
+dates are written day/month/year.
 
 ```php
 use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
@@ -40,7 +40,7 @@ $fields = [
         reference: 'amount',
         source: new FieldSourceMetadata('Total'),
         target: new FieldTargetMetadata('order', 'amount'),
-        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2])],
+        steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string'])],
     ),
     new FieldMetadata(
         reference: 'ordered_at',
@@ -52,7 +52,7 @@ $fields = [
 
 // 2. Give the rows (any iterable: a generator streams them from the file)
 $rows = [
-    ['order_id' => ' A-001 ', 'Total' => '1 234,50 €', 'Order date' => '15/01/2024'],
+    ['order_id' => ' A-001 ', 'Total' => '1 234,50', 'Order date' => '15/01/2024'],
     ['order_id' => 'A-002', 'Total' => 'abc', 'Order date' => '31/02/2024'],
 ];
 $dataset = Dataset::fromArrays($fields, $rows, firstSourceLineNumber: 2);
@@ -77,7 +77,7 @@ $report = $engine->process($dataset);
 printf('%d rows, %d valid, %d invalid', $report->processedRows(), $report->validRows(), $report->invalidRows());
 ```
 
-The first row is normalized to `['reference' => 'A-001', 'amount' => 123450, 'ordered_at' => DateTimeImmutable(2024-01-15 00:00 Europe/Paris)]`.
+The first row is normalized to `['reference' => 'A-001', 'amount' => '1234.50', 'ordered_at' => DateTimeImmutable(2024-01-15 00:00 Europe/Paris)]`.
 The second row is invalid: two errors (`invalid_number` on `amount`, `invalid_date` on `ordered_at`), with the expected
 format in their parameters.
 

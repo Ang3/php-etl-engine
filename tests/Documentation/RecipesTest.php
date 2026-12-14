@@ -35,7 +35,7 @@ final class RecipesTest extends TestCase
         $path = (string) tempnam(sys_get_temp_dir(), 'etl');
         file_put_contents($path, implode("\n", [
             "\u{FEFF}Order ID;Customer;Email;Phone;Total;Order date",
-            ' A-001 ;ACME;contact@acme.test;;1 234,50 €;15/01/2024',
+            ' A-001 ;ACME;contact@acme.test;;1 234,50;15/01/2024',
             ';;;;;',
             'A-002;Globex;;;12,00;31/02/2024',
             'A-003;Initech;;;10,00;16/01/2024',
@@ -62,13 +62,13 @@ final class RecipesTest extends TestCase
                 new FieldMetadata('customer', new FieldSourceMetadata('Customer', required: true), new FieldTargetMetadata('order', 'customer'), [new ComponentMetadata('clean')]),
                 new FieldMetadata('email', new FieldSourceMetadata('Email'), new FieldTargetMetadata('order', 'email'), [new ComponentMetadata('clean'), new ComponentMetadata('case', ['mode' => 'lower'])]),
                 new FieldMetadata('phone', new FieldSourceMetadata('Phone'), new FieldTargetMetadata('order', 'phone'), [new ComponentMetadata('clean')]),
-                new FieldMetadata('total', new FieldSourceMetadata('Total', ['Amount']), new FieldTargetMetadata('order', 'total'), [new ComponentMetadata('eur_amount')]),
+                new FieldMetadata('total', new FieldSourceMetadata('Total', ['Amount']), new FieldTargetMetadata('order', 'total'), [new ComponentMetadata('decimal_amount')]),
                 new FieldMetadata('ordered_at', new FieldSourceMetadata('Order date'), new FieldTargetMetadata('order', 'ordered_at'), [new ComponentMetadata('date', ['formats' => ['d/m/Y'], 'timezone' => 'Europe/Paris'])]),
             ],
             filters: [
                 RowFilterMetadata::create('blank_row'),
                 RowFilterMetadata::create('value', ['field' => 'Order ID', 'operator' => 'equals', 'value' => 'total', 'code' => 'total_line']),
-                RowFilterMetadata::create('value', ['field' => 'total', 'operator' => 'equals', 'value' => 0, 'code' => 'zero_total'], FilterPhase::AfterFields),
+                RowFilterMetadata::create('value', ['field' => 'total', 'operator' => 'equals', 'value' => '0.00', 'code' => 'zero_total'], FilterPhase::AfterFields),
             ],
             validators: [
                 new ComponentMetadata('at_least_one', ['fields' => ['email', 'phone']]),
@@ -103,9 +103,9 @@ final class RecipesTest extends TestCase
 
         // 4. Build the pipeline, with a reusable preset for the amounts
         $builder = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer));
-        $builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
+        $builder->addTransformer(ChainTransformer::fromRegistry('decimal_amount', [
             new ComponentMetadata('clean'),
-            new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+            new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string']),
         ], $builder->getTransformers()));
         $progress = [];
         $builder->addObserver(new ProgressObserver(static function (EtlReport $report, bool $finished) use (&$progress): void {
@@ -130,7 +130,7 @@ final class RecipesTest extends TestCase
 
         self::assertSame(['line' => 2, 'status' => 'valid', 'errors' => [], 'skip_reason' => null], array_diff_key($writer->table[0], ['data' => true]));
         self::assertSame('A-001', $writer->table[0]['data']['reference']);
-        self::assertSame(123450, $writer->table[0]['data']['total']);
+        self::assertSame('1234.50', $writer->table[0]['data']['total']);
         self::assertSame(['invalid_date', 'row_validation_failed'], [...$writer->table[2]['errors'], ...$writer->table[3]['errors']]);
         self::assertCount(6, $writer->table);
 

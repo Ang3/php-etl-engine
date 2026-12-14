@@ -12,8 +12,8 @@ enregistre par défaut ; en dehors du builder, utilisez `GenericTransformers::re
 | [`coalesce`](#coalesce) | Première valeur renseignée parmi plusieurs |
 | [`template`](#template) | Composer un texte à partir d'autres valeurs |
 
-La normalisation des valeurs — texte, nombres, dates, booléens, e-mails, IBAN… — est le rôle des
-[normaliseurs](#normaliseurs).
+Les autres transformations — nettoyer, analyser et valider les valeurs — sont des transformers enregistrés sur le
+builder : les vôtres ([transformers sur mesure](custom-transformers.md)), ou ceux des [bridges](#bridges).
 
 ---
 
@@ -62,10 +62,10 @@ Utilisez `{` et `}` pour des accolades littérales.
 
 Erreurs : `missing_template_value`, `unsupported_field_value`.
 
-## Normaliseurs
+## Normaliseurs comme transformers
 
-Les [normaliseurs](https://github.com/Ang3/php-normalizer) nettoient, analysent, valident et formatent une valeur, sans
-dépendre du moteur. `ang3/php-etl-normalizer-transformer` en fait des transformers :
+`ang3/php-etl-normalizer-transformer` fait des transformers des normaliseurs de
+[ang3/php-normalizer](https://github.com/Ang3/php-normalizer) — une bibliothèque autonome, utilisable sans le moteur :
 
 ```php
 use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
@@ -74,7 +74,7 @@ use Ang3\Component\Normalizer\Phone\PhoneNormalizer;
 // Les normaliseurs génériques (clean, case, number, date, boolean, email, iban, map, split…), et d'autres par nom
 NormalizerTransformers::register($builder, ['phone' => PhoneNormalizer::class]);
 
-new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2, 'rounding' => 'half_up']);
+new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'rounding' => 'half_up']);
 ```
 
 Les options d'une étape sont les paramètres du constructeur du normaliseur, en snake case (`decimal_separator` pour

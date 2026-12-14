@@ -40,7 +40,7 @@ final class GettingStartedTest extends TestCase
                 reference: 'amount',
                 source: new FieldSourceMetadata('Total'),
                 target: new FieldTargetMetadata('order', 'amount'),
-                steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2])],
+                steps: [new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string'])],
             ),
             new FieldMetadata(
                 reference: 'ordered_at',
@@ -51,7 +51,7 @@ final class GettingStartedTest extends TestCase
         ];
 
         $rows = [
-            ['order_id' => ' A-001 ', 'Total' => '1 234,50 €', 'Order date' => '15/01/2024'],
+            ['order_id' => ' A-001 ', 'Total' => '1 234,50', 'Order date' => '15/01/2024'],
             ['order_id' => 'A-002', 'Total' => 'abc', 'Order date' => '31/02/2024'],
         ];
         $dataset = Dataset::fromArrays($fields, $rows, firstSourceLineNumber: 2);
@@ -76,7 +76,7 @@ final class GettingStartedTest extends TestCase
         self::assertSame(1, $report->validRows());
         self::assertSame(1, $report->invalidRows());
         self::assertSame('A-001', $valid[0]['reference']);
-        self::assertSame(123450, $valid[0]['amount']);
+        self::assertSame('1234.50', $valid[0]['amount']);
         self::assertInstanceOf(\DateTimeImmutable::class, $valid[0]['ordered_at']);
         self::assertSame('2024-01-15T00:00:00+01:00', $valid[0]['ordered_at']->format(\DateTimeInterface::ATOM));
         self::assertSame([[3, 'amount', 'invalid_number'], [3, 'ordered_at', 'invalid_date']], $errors);

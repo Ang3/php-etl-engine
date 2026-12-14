@@ -40,13 +40,13 @@ $definition = new Definition(
         new FieldMetadata('customer', new FieldSourceMetadata('Customer', required: true), new FieldTargetMetadata('order', 'customer'), [new ComponentMetadata('clean')]),
         new FieldMetadata('email', new FieldSourceMetadata('Email'), new FieldTargetMetadata('order', 'email'), [new ComponentMetadata('clean'), new ComponentMetadata('case', ['mode' => 'lower'])]),
         new FieldMetadata('phone', new FieldSourceMetadata('Phone'), new FieldTargetMetadata('order', 'phone'), [new ComponentMetadata('clean')]),
-        new FieldMetadata('total', new FieldSourceMetadata('Total', ['Amount']), new FieldTargetMetadata('order', 'total'), [new ComponentMetadata('eur_amount')]),
+        new FieldMetadata('total', new FieldSourceMetadata('Total', ['Amount']), new FieldTargetMetadata('order', 'total'), [new ComponentMetadata('decimal_amount')]),
         new FieldMetadata('ordered_at', new FieldSourceMetadata('Order date'), new FieldTargetMetadata('order', 'ordered_at'), [new ComponentMetadata('date', ['formats' => ['d/m/Y'], 'timezone' => 'Europe/Paris'])]),
     ],
     filters: [
         RowFilterMetadata::create('blank_row'),
         RowFilterMetadata::create('value', ['field' => 'Order ID', 'operator' => 'equals', 'value' => 'total', 'code' => 'total_line']),
-        RowFilterMetadata::create('value', ['field' => 'total', 'operator' => 'equals', 'value' => 0, 'code' => 'zero_total'], FilterPhase::AfterFields),
+        RowFilterMetadata::create('value', ['field' => 'total', 'operator' => 'equals', 'value' => '0.00', 'code' => 'zero_total'], FilterPhase::AfterFields),
     ],
     validators: [
         new ComponentMetadata('at_least_one', ['fields' => ['email', 'phone']]),
@@ -58,9 +58,9 @@ $writer = new StagingTableWriter($pdo, $importId);
 
 // 4. Build the pipeline, with a reusable preset for the amounts and a progress report
 $builder = NormalizerTransformers::register(PipelineBuilder::create()->writer($writer));
-$builder->addTransformer(ChainTransformer::fromRegistry('eur_amount', [
+$builder->addTransformer(ChainTransformer::fromRegistry('decimal_amount', [
     new ComponentMetadata('clean'),
-    new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+    new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string']),
 ], $builder->getTransformers()));
 $builder->addObserver(new ProgressObserver(function (EtlReport $report, bool $finished): void {
     // e.g. update the progress of the import
@@ -83,13 +83,13 @@ Things worth noticing:
 - The blank lines, the total line and the zero totals are skipped (not invalid), each with its reason.
 - `Total` or `Amount` are accepted for the same field: a file using `Amount` is read the same way.
 
-## Amounts
+## Numbers and amounts
 
 ```php
-// "1 234,50 €", "EUR 1 234,50", "−12,50" → integer in cents
-new ComponentMetadata('number', ['decimal_separator' => ',', 'minor_units' => 2]),
+// "1 234,50", "−12,50" → exact decimal string "1234.50"
+new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string']),
 
-// "1999" meaning 19.99 (cents in the source) → 19.99
+// "1999" meaning 19.99 (two implied decimals in the source) → 19.99
 new ComponentMetadata('number', ['input_scale' => 2]),
 
 // "1,234.56" (English notation) → 1234.56
@@ -97,6 +97,16 @@ new ComponentMetadata('number', ['thousands_separators' => [',']]),
 
 // unknown notation: the last separator is the decimal one when both are present
 new ComponentMetadata('number', ['decimal_separator' => 'auto']),
+```
+
+The number normalizer reads numbers, not currencies. An amount with its currency (`1 234,50 €`, `EUR 1 234,50`), exact
+and checked against the decimals of its currency, is the job of the money normalizer of `ang3/php-money-normalizer`:
+
+```php
+NormalizerTransformers::register($builder, ['money' => MoneyNormalizer::class]);
+
+// "1 234,50 €" → 123450 (minor units of the currency)
+new ComponentMetadata('money', ['currency' => 'EUR', 'decimal_separator' => ',', 'format' => 'minor']),
 ```
 
 ## Dates
