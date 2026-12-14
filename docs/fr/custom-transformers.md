@@ -6,10 +6,6 @@
 
 Implémentez `FieldTransformerInterface` : un nom stable, un schéma d'options et la transformation.
 
-Une transformation d'une valeur, sans la ligne (nettoyage, analyse, formatage), s'écrit plutôt comme un
-[normaliseur](https://github.com/Ang3/php-normalizer) : il est réutilisable hors du moteur, et devient un transformer avec
-`NormalizerTransformer`. Écrivez un transformer quand la ligne ou l'exécution sont nécessaires.
-
 ```php
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
@@ -84,8 +80,7 @@ Règles de base :
 - `TransformerTrait` (`Ang3\Component\ETL\Transformer`) : `stringify()` (scalaires et `Stringable` en chaîne, sinon une
   erreur `unsupported_field_value`), `invalid()` (une erreur de validation portant le nom du transformer et vos détails),
   lecture typée des options résolues (`stringOption()`, `boolOption()`, `stringListOption()`…).
-- Pour nettoyer du texte (espaces Unicode, caractères invisibles, ponctuation typographique, accents, encodages),
-  utilisez le `StringHelper` de ang3/php-normalizer.
+- Pour nettoyer du texte (espaces Unicode, accents, casse…), utilisez une bibliothèque de chaînes comme symfony/string.
 
 ## Schéma d'options
 
@@ -128,7 +123,8 @@ $builder->addTransformer(ChainTransformer::fromRegistry('decimal_amount', [
 steps: [new ComponentMetadata('decimal_amount')],
 ```
 
-Ou avec des instances : `new ChainTransformer('decimal_amount', [[new NormalizerTransformer('clean', CleanNormalizer::class), []], [new NormalizerTransformer('number', NumberNormalizer::class), ['precision' => 2, 'output' => 'string']]])`.
+Ou avec des instances de n'importe quel `FieldTransformerInterface` et leurs options :
+`new ChainTransformer('decimal_amount', [[$clean, []], [$number, ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string']]])`.
 Les options des étapes enchaînées sont validées à la création de la chaîne.
 
 ## Valider une configuration sans données

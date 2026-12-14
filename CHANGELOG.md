@@ -9,9 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Documentation: the normalizers are a standalone library, turned into transformers by the
-  `ang3/php-etl-normalizer-transformer` bridge; the examples read numbers without currency, and the amounts with their
-  currency through the money normalizer.
+- Documentation: it speaks of transformers only, the transformers of values coming from bridges such as
+  `ang3/php-etl-normalizer-transformer`; the examples read numbers without currency, and the amounts with their currency
+  through a `money` transformer.
 
 ## [0.1.1] - 2026-12-14
 

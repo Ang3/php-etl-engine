@@ -6,10 +6,6 @@
 
 Implement `FieldTransformerInterface`: a stable name, an options schema and the transformation.
 
-A transformation of one value, without the row (cleaning, parsing, formatting), is better written as a
-[normalizer](https://github.com/Ang3/php-normalizer): it is reusable outside of the engine, and becomes a transformer with
-`NormalizerTransformer`. Write a transformer when the row or the run is needed.
-
 ```php
 use Ang3\Component\ETL\Contract\ContextInterface;
 use Ang3\Component\ETL\Contract\Enum\EtlErrorCode;
@@ -83,8 +79,7 @@ Rules of thumb:
 - `TransformerTrait` (`Ang3\Component\ETL\Transformer`): `stringify()` (scalars and `Stringable` to string, else an
   `unsupported_field_value` error), `invalid()` (a validation error carrying the transformer name and your details),
   typed access to the resolved options (`stringOption()`, `boolOption()`, `stringListOption()`...).
-- To clean text (Unicode spaces, invisible characters, typographic punctuation, accents, encodings), use the
-  `StringHelper` of ang3/php-normalizer.
+- To clean text (Unicode spaces, accents, case...), use a string library such as symfony/string.
 
 ## Options schema
 
@@ -127,7 +122,8 @@ $builder->addTransformer(ChainTransformer::fromRegistry('decimal_amount', [
 steps: [new ComponentMetadata('decimal_amount')],
 ```
 
-Or with instances: `new ChainTransformer('decimal_amount', [[new NormalizerTransformer('clean', CleanNormalizer::class), []], [new NormalizerTransformer('number', NumberNormalizer::class), ['precision' => 2, 'output' => 'string']]])`.
+Or with instances of any `FieldTransformerInterface` and their options:
+`new ChainTransformer('decimal_amount', [[$clean, []], [$number, ['decimal_separator' => ',', 'precision' => 2, 'output' => 'string']]])`.
 The options of the chained steps are validated when the chain is created.
 
 ## Validating a configuration without data

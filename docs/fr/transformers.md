@@ -62,34 +62,14 @@ Utilisez `{` et `}` pour des accolades littérales.
 
 Erreurs : `missing_template_value`, `unsupported_field_value`.
 
-## Normaliseurs comme transformers
-
-`ang3/php-etl-normalizer-transformer` fait des transformers des normaliseurs de
-[ang3/php-normalizer](https://github.com/Ang3/php-normalizer) — une bibliothèque autonome, utilisable sans le moteur :
-
-```php
-use Ang3\Component\ETL\Bridge\Normalizer\NormalizerTransformers;
-use Ang3\Component\Normalizer\Phone\PhoneNormalizer;
-
-// Les normaliseurs génériques (clean, case, number, date, boolean, email, iban, map, split…), et d'autres par nom
-NormalizerTransformers::register($builder, ['phone' => PhoneNormalizer::class]);
-
-new ComponentMetadata('number', ['decimal_separator' => ',', 'precision' => 2, 'rounding' => 'half_up']);
-```
-
-Les options d'une étape sont les paramètres du constructeur du normaliseur, en snake case (`decimal_separator` pour
-`$decimalSeparator`), les enums prenant leurs valeurs (`half_up` pour `Rounding::HalfUp`). Elles sont contrôlées avant la
-première ligne, normaliseur compris. `parameters_from_fields` lit des paramètres sur chaque ligne, par exemple
-`{"currency": "currency_code"}`.
-
-Les erreurs des normaliseurs gardent leur code quand le moteur le connaît (`invalid_number`, `invalid_date`…), sinon
-elles sont des `invalid_field_value` avec le détail `normalizer_code`.
-
 ## Bridges
 
 | Paquet                                    | Fournit                                                                                    |
 |-------------------------------------------|--------------------------------------------------------------------------------------------|
-| `ang3/php-etl-normalizer-transformer`     | Les normaliseurs comme transformers (ci-dessus)                                            |
+| `ang3/php-etl-normalizer-transformer`     | Des transformers de valeurs : `clean`, `case`, `number`, `date`, `boolean`, `email`, `iban`, `map`, `split`… et numéros de téléphone, pays, montants, noms de personnes |
 | `ang3/php-etl-validator-transformer`      | La validation avec n'importe quelle contrainte Symfony (registre `Iban`, `Bic`, `Isbn`, `Luhn`…) |
+
+Enregistrez-les sur le builder, par exemple `NormalizerTransformers::register($builder)` ; leurs options sont décrites dans
+leur propre documentation.
 
 Suite : [Transformers sur mesure et préréglages](custom-transformers.md)

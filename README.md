@@ -21,11 +21,9 @@ Features
 
   * **Named transformations** with options, chained per field, plus your own and reusable presets. The engine ships the
     transformers relying on the row (`default`, `constant`, `coalesce`, `template`); the other ones are registered on the
-    builder — yours, or those of bridges:
-    [ang3/php-etl-normalizer-transformer](https://github.com/Ang3/php-etl-normalizer-transformer) turns the normalizers
-    of the standalone library [ang3/php-normalizer](https://github.com/Ang3/php-normalizer) (text, numbers, dates,
-    emails, IBAN, phone numbers, amounts...) into transformers, and `ang3/php-etl-validator-transformer` validates with
-    any Symfony constraint.
+    builder — yours, or those of bridges: transformers of values (text, numbers, dates, emails, IBAN, phone numbers,
+    amounts...) with [ang3/php-etl-normalizer-transformer](https://github.com/Ang3/php-etl-normalizer-transformer),
+    validation with any Symfony constraint with `ang3/php-etl-validator-transformer`.
   * **Row filters and validators**, one row at a time: blank or total lines, business exclusions, conditional required
     values, comparisons.
   * **Tolerant column lookup** (case, spacing, accents) and **validation of the data structure** before the first row,
@@ -39,7 +37,7 @@ Installation
 
 ```bash
 composer require ang3/php-etl-engine
-# The normalizers, to clean and parse the values
+# Optional: transformers of values (clean, number, date...), used by the examples
 composer require ang3/php-etl-normalizer-transformer
 ```
 

@@ -99,8 +99,8 @@ new ComponentMetadata('number', ['thousands_separators' => [',']]),
 new ComponentMetadata('number', ['decimal_separator' => 'auto']),
 ```
 
-Le normaliseur de nombres lit des nombres, pas des devises. Un montant avec sa devise (`1 234,50 €`, `EUR 1 234,50`),
-exact et contrôlé selon les décimales de sa devise, relève du normaliseur de montants de `ang3/php-money-normalizer` :
+Le transformer `number` lit des nombres, pas des devises. Un montant avec sa devise (`1 234,50 €`, `EUR 1 234,50`), exact
+et contrôlé selon les décimales de sa devise, est lu par un transformer `money`, enregistré depuis le bridge :
 
 ```php
 NormalizerTransformers::register($builder, ['money' => MoneyNormalizer::class]);

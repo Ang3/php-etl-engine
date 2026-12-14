@@ -14,8 +14,8 @@ use Ang3\Component\ETL\Registry\ComponentRegistry;
 
 /**
  * Entry point to the generic named transformers shipped with the library: the transformers relying on the row (default
- * values, constants, first filled value, templates). The normalization of the values (text, numbers, dates...) is
- * provided by the normalizers, through ang3/php-etl-normalizer-transformer.
+ * values, constants, first filled value, templates). The transformers of values (text, numbers, dates...) are registered
+ * on the builder: custom ones, or those of bridges.
  */
 final class GenericTransformers
 {

@@ -8,8 +8,8 @@
 composer require ang3/php-etl-engine ang3/php-etl-normalizer-transformer
 ```
 
-Nécessite PHP 8.2 ou plus. Le moteur ne requiert que webmozart/assert et symfony/string ; `ang3/php-etl-normalizer-transformer` apporte les
-[normaliseurs](https://github.com/Ang3/php-normalizer) (`clean`, `number`, `date`…) utilisés par les exemples.
+Nécessite PHP 8.2 ou plus. Le moteur ne requiert que webmozart/assert et symfony/string ; les exemples utilisent les transformers de valeurs
+(`clean`, `number`, `date`…) du bridge `ang3/php-etl-normalizer-transformer`.
 
 ## Un exemple complet
 
@@ -85,8 +85,8 @@ attendu dans leurs paramètres.
 
 `PipelineBuilder` monte un `DefaultPipeline` avec :
 
-- les [transformers génériques](transformers.md) enregistrés par défaut (ajoutez les vôtres avec `addTransformer()`, et les
-  normaliseurs avec `NormalizerTransformers::register()`) ;
+- les [transformers génériques](transformers.md) enregistrés par défaut (ajoutez les vôtres avec `addTransformer()`, et ceux
+  des bridges, par exemple `NormalizerTransformers::register()`) ;
 - un validateur de configuration qui utilise le même registre : la configuration est contrôlée avant la première ligne ;
 - une [recherche des colonnes](data-structure.md) tolérante (casse, espaces, accents) et une validation de la structure
   des données quand leurs colonnes sont connues ;

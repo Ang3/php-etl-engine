@@ -17,8 +17,6 @@ use function Symfony\Component\String\u;
  * The string operations the engine needs to compare dirty names and values (columns, row conditions): Unicode spaces and
  * invisible characters, accents (with symfony/string), lower case.
  *
- * To clean values, use the normalizers (ang3/php-normalizer), whose StringHelper covers much more.
- *
  * @internal
  */
 final class StringHelper

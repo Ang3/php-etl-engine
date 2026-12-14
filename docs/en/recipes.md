@@ -99,8 +99,8 @@ new ComponentMetadata('number', ['thousands_separators' => [',']]),
 new ComponentMetadata('number', ['decimal_separator' => 'auto']),
 ```
 
-The number normalizer reads numbers, not currencies. An amount with its currency (`1 234,50 €`, `EUR 1 234,50`), exact
-and checked against the decimals of its currency, is the job of the money normalizer of `ang3/php-money-normalizer`:
+The `number` transformer reads numbers, not currencies. An amount with its currency (`1 234,50 €`, `EUR 1 234,50`),
+exact and checked against the decimals of its currency, is read by a `money` transformer, registered from the bridge:
 
 ```php
 NormalizerTransformers::register($builder, ['money' => MoneyNormalizer::class]);
