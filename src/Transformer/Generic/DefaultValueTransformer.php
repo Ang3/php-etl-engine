@@ -38,16 +38,19 @@ final class DefaultValueTransformer implements FieldTransformerInterface
     {
         return new OptionsSchema(
             new OptionDefinition('value', required: true),
-            new OptionDefinition('when', OptionType::String, default: 'empty', allowedValues: ['null', 'empty', 'blank']),
+            new OptionDefinition('when', OptionType::String, default: DefaultWhen::Empty, enum: DefaultWhen::class),
         );
     }
 
     public function transform(mixed $value, array $options, FieldMetadata $field, ContextInterface $context): mixed
     {
-        $missing = match (self::stringOption($options, 'when')) {
-            'null' => null === $value,
-            'empty' => null === $value || '' === $value || [] === $value,
-            default => null === $value || [] === $value || (\is_string($value) && '' === trim(StringHelper::normalizeSpaces($value))),
+        $when = $options['when'];
+        \assert($when instanceof DefaultWhen);
+
+        $missing = match ($when) {
+            DefaultWhen::Null => null === $value,
+            DefaultWhen::Empty => null === $value || '' === $value || [] === $value,
+            DefaultWhen::Blank => null === $value || [] === $value || (\is_string($value) && '' === trim(StringHelper::normalizeSpaces($value))),
         };
 
         return $missing ? $options['value'] : $value;

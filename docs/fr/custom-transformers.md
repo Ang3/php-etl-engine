@@ -97,6 +97,7 @@ Règles de base :
 | `itemType`      | Type des éléments d'une `List`, des valeurs d'une `Map`.                                   |
 | `validator`     | `fn (mixed $value): ?string`, renvoie un message d'erreur ou null.                         |
 | `metadata`      | Indications libres pour votre application (par exemple, comment afficher l'option dans un formulaire). |
+| `enum`          | Un enum adossé : l'option (`String` ou `Int`), ou chaque élément d'une `List`, prend ses valeurs ou ses cases, résolues en cases ; les valeurs permises sont ses cases. |
 
 Pour contrôler les options ensemble (par exemple un minimum inférieur à un maximum), donnez au schéma un validateur qui
 renvoie les messages d'erreur par chemin : `(new OptionsSchema(...))->withValidator(fn (array $options): array => $options['min'] > $options['max'] ? ['max' => 'Le maximum est inférieur au minimum.'] : [])`.

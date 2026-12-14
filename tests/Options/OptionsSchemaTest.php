@@ -15,6 +15,7 @@ use Ang3\Component\ETL\Exception\InvalidConfigurationException;
 use Ang3\Component\ETL\Options\OptionDefinition;
 use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
+use Ang3\Component\ETL\Rule\ConditionOperator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -203,5 +204,36 @@ final class OptionsSchemaTest extends TestCase
         }
 
         self::fail('The options were expected to be invalid.');
+    }
+
+    public function testEnumOptionsResolveToTheirCases(): void
+    {
+        $schema = new OptionsSchema(
+            new OptionDefinition('operator', OptionType::String, default: ConditionOperator::Equals, enum: ConditionOperator::class),
+            new OptionDefinition('operators', OptionType::List, default: [], enum: ConditionOperator::class),
+        );
+
+        self::assertSame(['equals', 'not_equals', 'in', 'not_in', 'empty', 'not_empty', 'matches'], $schema->get('operator')->allowedValues);
+        self::assertSame(OptionType::String, $schema->get('operators')->itemType);
+        self::assertSame(['operator' => ConditionOperator::Equals, 'operators' => []], $schema->resolve([]));
+        // The backed values of a configuration, and the cases of a PHP code
+        self::assertSame(
+            ['operator' => ConditionOperator::In, 'operators' => [ConditionOperator::Empty, ConditionOperator::Matches]],
+            $schema->resolve(['operator' => 'in', 'operators' => ['empty', ConditionOperator::Matches]]),
+        );
+
+        try {
+            $schema->resolve(['operator' => 'like', 'operators' => ['empty', 'like']]);
+            self::fail('The options were expected to be invalid.');
+        } catch (InvalidConfigurationException $exception) {
+            self::assertSame(['operator', 'operators[1]'], array_map(static fn (ConfigurationViolation $violation): string => $violation->path, $exception->violations()));
+        }
+    }
+
+    public function testEnumOptionsNeedAMatchingType(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new OptionDefinition('operator', OptionType::Int, enum: ConditionOperator::class);
     }
 }

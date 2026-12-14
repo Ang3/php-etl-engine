@@ -5,10 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, minor versions may contain breaking changes.
 
-## [0.1.2] - Unreleased
+## [0.2.0] - Unreleased
+
+### Added
+
+- Enum options: `OptionDefinition` takes a backed enum (`enum:`), for an option or the items of a list; the backed values
+  of a configuration and the cases are accepted, and resolved as cases.
 
 ### Changed
 
+- The choices of the generic components are enums, resolved as cases: `ConditionOperator` (row conditions and the
+  `value` filter), `ComparisonOperator` (`compare` validator), `DefaultWhen` (`default` transformer) and `MissingValue`
+  (`template` transformer). The configurations keep their values (`"equals"`, `"gte"`...).
 - Documentation: it speaks of transformers only, the transformers of values coming from bridges such as
   `ang3/php-etl-normalizer-transformer`; the examples read numbers without currency, and the amounts with their currency
   through a `money` transformer.
@@ -57,6 +65,6 @@ intermediate destination.
   names and values ignore the accents with symfony/string.
 - **Cookbook** in English and French, with tested examples.
 
-[0.1.2]: https://github.com/Ang3/php-etl-engine/compare/v0.1.1...v0.1.2
+[0.2.0]: https://github.com/Ang3/php-etl-engine/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Ang3/php-etl-engine/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Ang3/php-etl-engine/releases/tag/v0.1.0

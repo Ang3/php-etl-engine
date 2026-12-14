@@ -16,6 +16,7 @@ use Ang3\Component\ETL\Options\OptionsSchema;
 use Ang3\Component\ETL\Options\OptionType;
 use Ang3\Component\ETL\Result\SkipReason;
 use Ang3\Component\ETL\Rule\Condition;
+use Ang3\Component\ETL\Rule\ConditionOperator;
 
 /**
  * Skips the rows matching a condition on one of their values (see Condition), e.g. total lines or zero amounts.
@@ -48,12 +49,12 @@ final class ValueFilter implements RowFilterInterface
             return null;
         }
 
-        \assert(\is_string($options['code']) && \is_string($options['field']) && \is_string($options['operator']));
+        \assert(\is_string($options['code']) && \is_string($options['field']) && $options['operator'] instanceof ConditionOperator);
 
         return new SkipReason(
             code: $options['code'],
             message: \is_string($options['message']) ? $options['message'] : sprintf('The value of "%s" matches the exclusion condition.', $options['field']),
-            parameters: ['field' => $options['field'], 'operator' => $options['operator']],
+            parameters: ['field' => $options['field'], 'operator' => $options['operator']->value],
         );
     }
 }

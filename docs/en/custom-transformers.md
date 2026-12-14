@@ -96,6 +96,7 @@ Rules of thumb:
 | `itemType`      | Type of the items of a `List`, of the values of a `Map`.                                  |
 | `validator`     | `fn (mixed $value): ?string`, returns an error message or null.                           |
 | `metadata`      | Free-form hints for your application (e.g. how to render the option in a form).           |
+| `enum`          | A backed enum: the option (`String` or `Int`), or each item of a `List`, takes its backed values or its cases, resolved as cases; the allowed values are its cases. |
 
 To check the options together (e.g. a minimum lower than a maximum), give the schema a validator returning the error
 messages by path: `(new OptionsSchema(...))->withValidator(fn (array $options): array => $options['min'] > $options['max'] ? ['max' => 'The maximum is lower than the minimum.'] : [])`.

@@ -43,7 +43,7 @@ final class TemplateTransformer implements FieldTransformerInterface
     {
         return new OptionsSchema(
             new OptionDefinition('template', OptionType::String, required: true, validator: static fn (mixed $value): ?string => \is_string($value) && '' !== $value ? null : 'The template cannot be empty.'),
-            new OptionDefinition('missing', OptionType::String, default: 'empty', allowedValues: ['empty', 'keep', 'error']),
+            new OptionDefinition('missing', OptionType::String, default: MissingValue::Empty, enum: MissingValue::class),
             new OptionDefinition('date_format', OptionType::String, default: 'Y-m-d'),
             new OptionDefinition('trim', OptionType::Bool, default: true),
             new OptionDefinition('collapse_whitespace', OptionType::Bool, default: true),
@@ -53,7 +53,8 @@ final class TemplateTransformer implements FieldTransformerInterface
 
     public function transform(mixed $value, array $options, FieldMetadata $field, ContextInterface $context): mixed
     {
-        $missing = self::stringOption($options, 'missing');
+        $missing = $options['missing'];
+        \assert($missing instanceof MissingValue);
         $dateFormat = self::stringOption($options, 'date_format');
         $template = str_replace(['{{', '}}'], ["\u{E000}", "\u{E001}"], self::stringOption($options, 'template'));
 
@@ -63,9 +64,9 @@ final class TemplateTransformer implements FieldTransformerInterface
 
             if (null === $placeholderValue) {
                 return match ($missing) {
-                    'empty' => '',
-                    'keep' => $matches[0],
-                    default => throw $this->invalid($field, $value, EtlErrorCode::MissingTemplateValue, sprintf('The value "%s" required by the template of field "%s" is missing.', $key, $field->reference), ['placeholder' => $key]),
+                    MissingValue::Empty => '',
+                    MissingValue::Keep => $matches[0],
+                    MissingValue::Error => throw $this->invalid($field, $value, EtlErrorCode::MissingTemplateValue, sprintf('The value "%s" required by the template of field "%s" is missing.', $key, $field->reference), ['placeholder' => $key]),
                 };
             }
 

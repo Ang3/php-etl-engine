@@ -122,12 +122,14 @@ final class OptionsSchema
                     continue;
                 }
 
-                $resolved[$name] = $definition->default;
+                $resolved[$name] = self::enumCases($definition, self::enumValues($definition, $definition->default));
 
                 continue;
             }
 
-            $valueViolations = $this->validateValue($definition, $options[$name], $name);
+            // The cases of an enum are accepted as well as their backed values
+            $value = self::enumValues($definition, $options[$name]);
+            $valueViolations = $this->validateValue($definition, $value, $name);
 
             if ([] !== $valueViolations) {
                 array_push($violations, ...$valueViolations);
@@ -135,7 +137,7 @@ final class OptionsSchema
                 continue;
             }
 
-            $resolved[$name] = $this->castValue($definition->type, $options[$name]);
+            $resolved[$name] = self::enumCases($definition, $this->castValue($definition->type, $value));
         }
 
         if ([] === $violations && null !== $this->validator) {
@@ -181,6 +183,20 @@ final class OptionsSchema
                 if (!self::matchesType($definition->itemType, $item)) {
                     $itemPath = OptionType::List === $definition->type ? sprintf('%s[%d]', $path, $key) : sprintf('%s.%s', $path, $key);
                     $violations[] = $this->typeViolation($itemPath, $definition->itemType, $item);
+                }
+            }
+        }
+
+        // The items of a list of an enum
+        if (null !== $definition->enum && OptionType::List === $definition->type && \is_array($value) && [] === $violations) {
+            foreach ($value as $key => $item) {
+                if (!(\is_int($item) || \is_string($item)) || null === $definition->enum::tryFrom($item)) {
+                    $violations[] = new ConfigurationViolation(
+                        path: sprintf('%s[%d]', $path, $key),
+                        code: ConfigurationViolationCode::InvalidOptionValue,
+                        message: sprintf('The items of the option "%s" must be among "%s".', $definition->name, implode('", "', array_map(static fn (\BackedEnum $case): string => (string) $case->value, $definition->enum::cases()))),
+                        parameters: ['option' => $definition->name],
+                    );
                 }
             }
         }
@@ -241,5 +257,39 @@ final class OptionsSchema
             message: sprintf('Expected a value of type "%s", got "%s".', $expected->value, get_debug_type($value)),
             parameters: ['expected' => $expected->value, 'actual' => get_debug_type($value)],
         );
+    }
+
+    /**
+     * Replaces the cases of the enum of the option by their backed values, to validate them like any value.
+     */
+    private static function enumValues(OptionDefinition $definition, mixed $value): mixed
+    {
+        if (null === $definition->enum) {
+            return $value;
+        }
+
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+
+        return \is_array($value) ? array_map(static fn (mixed $item): mixed => $item instanceof \BackedEnum ? $item->value : $item, $value) : $value;
+    }
+
+    /**
+     * Resolves the backed values of the enum of the option as its cases.
+     */
+    private static function enumCases(OptionDefinition $definition, mixed $value): mixed
+    {
+        $enum = $definition->enum;
+
+        if (null === $enum || null === $value) {
+            return $value;
+        }
+
+        if (\is_array($value)) {
+            return array_map(static fn (mixed $item): mixed => \is_int($item) || \is_string($item) ? $enum::from($item) : $item, $value);
+        }
+
+        return \is_int($value) || \is_string($value) ? $enum::from($value) : $value;
     }
 }

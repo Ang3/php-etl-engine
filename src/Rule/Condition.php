@@ -24,8 +24,6 @@ use Ang3\Component\ETL\Text\StringHelper;
  */
 final class Condition
 {
-    public const OPERATORS = ['equals', 'not_equals', 'in', 'not_in', 'empty', 'not_empty', 'matches'];
-
     /**
      * @return list<OptionDefinition>
      */
@@ -33,7 +31,7 @@ final class Condition
     {
         return [
             new OptionDefinition($prefix.'field', OptionType::String, required: true),
-            new OptionDefinition($prefix.'operator', OptionType::String, default: 'equals', allowedValues: self::OPERATORS),
+            new OptionDefinition($prefix.'operator', OptionType::String, default: ConditionOperator::Equals, enum: ConditionOperator::class),
             new OptionDefinition($prefix.'value', nullable: true),
             new OptionDefinition($prefix.'values', OptionType::List, default: []),
             new OptionDefinition($prefix.'pattern', OptionType::String, nullable: true, validator: static fn (mixed $value): ?string => \is_string($value) && false === @preg_match($value, '')
@@ -55,14 +53,17 @@ final class Condition
         $caseSensitive = true === $options[$prefix.'case_sensitive'];
         $ignoreAccents = true === $options[$prefix.'ignore_accents'];
 
-        return match ($options[$prefix.'operator']) {
-            'empty' => self::isBlank($value),
-            'not_empty' => !self::isBlank($value),
-            'not_equals' => !self::equals($value, $options[$prefix.'value'], $caseSensitive, $ignoreAccents),
-            'in' => self::in($value, $options[$prefix.'values'], $caseSensitive, $ignoreAccents),
-            'not_in' => !self::in($value, $options[$prefix.'values'], $caseSensitive, $ignoreAccents),
-            'matches' => \is_string($options[$prefix.'pattern']) && 1 === preg_match($options[$prefix.'pattern'], trim(StringHelper::normalizeSpaces(self::toString($value) ?? ''))),
-            default => self::equals($value, $options[$prefix.'value'], $caseSensitive, $ignoreAccents),
+        $operator = $options[$prefix.'operator'];
+        \assert($operator instanceof ConditionOperator);
+
+        return match ($operator) {
+            ConditionOperator::Empty => self::isBlank($value),
+            ConditionOperator::NotEmpty => !self::isBlank($value),
+            ConditionOperator::NotEquals => !self::equals($value, $options[$prefix.'value'], $caseSensitive, $ignoreAccents),
+            ConditionOperator::In => self::in($value, $options[$prefix.'values'], $caseSensitive, $ignoreAccents),
+            ConditionOperator::NotIn => !self::in($value, $options[$prefix.'values'], $caseSensitive, $ignoreAccents),
+            ConditionOperator::Matches => \is_string($options[$prefix.'pattern']) && 1 === preg_match($options[$prefix.'pattern'], trim(StringHelper::normalizeSpaces(self::toString($value) ?? ''))),
+            ConditionOperator::Equals => self::equals($value, $options[$prefix.'value'], $caseSensitive, $ignoreAccents),
         };
     }
 

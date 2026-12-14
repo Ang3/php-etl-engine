@@ -28,8 +28,6 @@ final class CompareValidator implements RowValidatorInterface
 {
     public const NAME = 'compare';
 
-    private const OPERATOR_LABELS = ['lt' => '<', 'lte' => '<=', 'gt' => '>', 'gte' => '>=', 'eq' => '=', 'neq' => '!='];
-
     public function name(): string
     {
         return self::NAME;
@@ -39,7 +37,7 @@ final class CompareValidator implements RowValidatorInterface
     {
         return new OptionsSchema(
             new OptionDefinition('left', OptionType::String, required: true),
-            new OptionDefinition('operator', OptionType::String, required: true, allowedValues: array_keys(self::OPERATOR_LABELS)),
+            new OptionDefinition('operator', OptionType::String, required: true, enum: ComparisonOperator::class),
             new OptionDefinition('right', OptionType::String, nullable: true),
             new OptionDefinition('value', nullable: true),
             new OptionDefinition('allow_missing', OptionType::Bool, default: true),
@@ -51,7 +49,7 @@ final class CompareValidator implements RowValidatorInterface
         $leftField = $options['left'];
         $operator = $options['operator'];
         $rightField = $options['right'];
-        \assert(\is_string($leftField) && \is_string($operator) && (null === $rightField || \is_string($rightField)));
+        \assert(\is_string($leftField) && $operator instanceof ComparisonOperator && (null === $rightField || \is_string($rightField)));
 
         $left = $context->get($leftField);
         $right = null === $rightField ? $options['value'] : $context->get($rightField);
@@ -63,21 +61,12 @@ final class CompareValidator implements RowValidatorInterface
                 return;
             }
 
-            throw new RowValidationException(sprintf('The values "%s" and "%s" are required to be compared.', $leftField, $rightLabel), $fields, self::NAME, ['operator' => $operator]);
+            throw new RowValidationException(sprintf('The values "%s" and "%s" are required to be compared.', $leftField, $rightLabel), $fields, self::NAME, ['operator' => $operator->value]);
         }
 
         $comparison = self::compare($left, $right, $leftField, $rightLabel);
-        $valid = match ($operator) {
-            'lt' => $comparison < 0,
-            'lte' => $comparison <= 0,
-            'gt' => $comparison > 0,
-            'gte' => $comparison >= 0,
-            'eq' => 0 === $comparison,
-            default => 0 !== $comparison,
-        };
-
-        if (!$valid) {
-            throw new RowValidationException(message: sprintf('The value "%s" must be %s "%s".', $leftField, self::OPERATOR_LABELS[$operator], $rightLabel), fields: $fields, validator: self::NAME, details: ['operator' => $operator, 'right' => $rightLabel]);
+        if (!$operator->accepts($comparison)) {
+            throw new RowValidationException(message: sprintf('The value "%s" must be %s "%s".', $leftField, $operator->sign(), $rightLabel), fields: $fields, validator: self::NAME, details: ['operator' => $operator->value, 'right' => $rightLabel]);
         }
     }
 
