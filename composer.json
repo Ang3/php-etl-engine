@@ -36,7 +36,7 @@
     "symfony/var-dumper": "^6.3",
     "phpstan/phpstan": "^2.1",
     "friendsofphp/php-cs-fixer": "^3.92",
-    "ang3/php-etl-normalizer-transformer": "^0.1"
+    "ang3/php-etl-normalizer-transformer": "^0.2"
   },
   "extra": {
     "branch-alias": {

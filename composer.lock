@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6f03580931e6733bff68bfd59470fb02",
+    "content-hash": "d99b67c749ed72d33c3a20b0c50d6167",
     "packages": [
         {
             "name": "symfony/deprecation-contracts",
@@ -573,21 +573,21 @@
     "packages-dev": [
         {
             "name": "ang3/php-etl-normalizer-transformer",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ang3/php-etl-normalizer-transformer.git",
-                "reference": "1f7c8406271eb908f001173b8e2614967e8af26f"
+                "reference": "a5d35ef7e7e91dd00193e218cbc720780934dee1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ang3/php-etl-normalizer-transformer/zipball/1f7c8406271eb908f001173b8e2614967e8af26f",
-                "reference": "1f7c8406271eb908f001173b8e2614967e8af26f",
+                "url": "https://api.github.com/repos/Ang3/php-etl-normalizer-transformer/zipball/a5d35ef7e7e91dd00193e218cbc720780934dee1",
+                "reference": "a5d35ef7e7e91dd00193e218cbc720780934dee1",
                 "shasum": ""
             },
             "require": {
-                "ang3/php-etl-engine": "^0.1",
-                "ang3/php-normalizer": "^0.1",
+                "ang3/php-etl-engine": "^0.2",
+                "ang3/php-normalizer": "^0.1 || ^0.2",
                 "php": ">=8.2"
             },
             "require-dev": {
@@ -622,22 +622,22 @@
             ],
             "support": {
                 "issues": "https://github.com/Ang3/php-etl-normalizer-transformer/issues",
-                "source": "https://github.com/Ang3/php-etl-normalizer-transformer/tree/v0.1.0"
+                "source": "https://github.com/Ang3/php-etl-normalizer-transformer/tree/v0.2.0"
             },
-            "time": "2026-12-14T03:39:04+00:00"
+            "time": "2026-12-14T14:23:58+00:00"
         },
         {
             "name": "ang3/php-normalizer",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ang3/php-normalizer.git",
-                "reference": "e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1"
+                "reference": "72396e86cb0d7cf3d7f2a7fdce248ba422d3be2e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ang3/php-normalizer/zipball/e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1",
-                "reference": "e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1",
+                "url": "https://api.github.com/repos/Ang3/php-normalizer/zipball/72396e86cb0d7cf3d7f2a7fdce248ba422d3be2e",
+                "reference": "72396e86cb0d7cf3d7f2a7fdce248ba422d3be2e",
                 "shasum": ""
             },
             "require": {
@@ -682,9 +682,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Ang3/php-normalizer/issues",
-                "source": "https://github.com/Ang3/php-normalizer/tree/v0.1.0"
+                "source": "https://github.com/Ang3/php-normalizer/tree/v0.2.0"
             },
-            "time": "2026-12-14T02:43:56+00:00"
+            "time": "2026-12-14T14:14:40+00:00"
         },
         {
             "name": "clue/ndjson-react",
