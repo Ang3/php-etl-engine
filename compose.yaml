@@ -8,5 +8,5 @@ services:
     working_dir: /app
     environment:
       # The documentation requires the normalizer transformers, which require this package: give its version
-      COMPOSER_ROOT_VERSION: 0.2.x-dev
+      COMPOSER_ROOT_VERSION: 0.3.x-dev
     tty: true

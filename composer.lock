@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d99b67c749ed72d33c3a20b0c50d6167",
+    "content-hash": "b3bf664662c60f6af34eb6c4fa49d19f",
     "packages": [
         {
             "name": "symfony/deprecation-contracts",
@@ -573,20 +573,20 @@
     "packages-dev": [
         {
             "name": "ang3/php-etl-normalizer-transformer",
-            "version": "v0.2.0",
+            "version": "v0.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ang3/php-etl-normalizer-transformer.git",
-                "reference": "a5d35ef7e7e91dd00193e218cbc720780934dee1"
+                "reference": "2bd831ce9ee2ac8ebaa7215d6f89e6f3642f8a74"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ang3/php-etl-normalizer-transformer/zipball/a5d35ef7e7e91dd00193e218cbc720780934dee1",
-                "reference": "a5d35ef7e7e91dd00193e218cbc720780934dee1",
+                "url": "https://api.github.com/repos/Ang3/php-etl-normalizer-transformer/zipball/2bd831ce9ee2ac8ebaa7215d6f89e6f3642f8a74",
+                "reference": "2bd831ce9ee2ac8ebaa7215d6f89e6f3642f8a74",
                 "shasum": ""
             },
             "require": {
-                "ang3/php-etl-engine": "^0.2",
+                "ang3/php-etl-engine": "^0.2 || ^0.3",
                 "ang3/php-normalizer": "^0.1 || ^0.2",
                 "php": ">=8.2"
             },
@@ -622,9 +622,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Ang3/php-etl-normalizer-transformer/issues",
-                "source": "https://github.com/Ang3/php-etl-normalizer-transformer/tree/v0.2.0"
+                "source": "https://github.com/Ang3/php-etl-normalizer-transformer/tree/v0.2.1"
             },
-            "time": "2026-12-14T14:23:58+00:00"
+            "time": "2026-12-19T17:58:42+00:00"
         },
         {
             "name": "ang3/php-normalizer",
