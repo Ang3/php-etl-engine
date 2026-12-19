@@ -15,10 +15,11 @@ namespace Ang3\Component\ETL\Metadata;
 final readonly class FieldMetadata
 {
     /**
-     * @param FieldSourceMetadata|null $source   input column(s) to read; when null, the input column named like the reference is read
-     * @param FieldTargetMetadata|null $target   output destination; a field without target is virtual (an intermediate value)
-     * @param list<ComponentMetadata>  $steps    ordered named transformations applied to the resolved value
-     * @param array<string, mixed>     $metadata free-form information for consumers (label, help, rendering hints...)
+     * @param FieldSourceMetadata|null $source    input column(s) to read; when null, the input column named like the reference is read
+     * @param FieldTargetMetadata|null $target    output destination; a field without target is virtual (an intermediate value)
+     * @param list<ComponentMetadata>  $steps     ordered named transformations applied to the resolved value
+     * @param array<string, mixed>     $metadata  free-form information for consumers (label, help, rendering hints...)
+     * @param InvalidFieldPolicy       $onInvalid what happens to the row when the value of the field is invalid
      */
     public function __construct(
         public string $reference,
@@ -26,6 +27,7 @@ final readonly class FieldMetadata
         public ?FieldTargetMetadata $target = null,
         public array $steps = [],
         public array $metadata = [],
+        public InvalidFieldPolicy $onInvalid = InvalidFieldPolicy::Error,
     ) {
     }
 

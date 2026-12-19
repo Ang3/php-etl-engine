@@ -6,7 +6,7 @@
 
 | Failure                    | Effect                                                                                      |
 |----------------------------|---------------------------------------------------------------------------------------------|
-| **Field error**            | Never fatal. Each failing field produces one error; the row is invalid but still written.   |
+| **Field error**            | Never fatal. Each failing field produces one error; the row is invalid but still written — unless the [policy of the field](fields.md#invalid-values) makes it a warning or skips the row. |
 | **Writer error**           | Reported, the run goes on — or fatal with `stopOnWriteError()`. Opening and closing failures are fatal. |
 | **Observer error**         | Never fatal: reported as a technical error, the run goes on.                                 |
 | **Configuration / dataset error** | Fatal: invalid configuration (before the first row), broken row source.              |
@@ -50,6 +50,9 @@ reasons — never by the number of rows.
 | `invalidRowCountsByCode()`     | Invalid rows by code: a row counts once per distinct code.                         |
 | `skippedRowCountsByReason()`   | Skipped rows by skip reason code.                                                  |
 | `sampleErrors()`               | The first errors (100 by default: `new EtlReport(maxSampleErrors: ...)`).          |
+| `warningCount()` / `rowsWithWarnings()` | Warnings: errors of fields which did not invalidate their row ([policies](fields.md#invalid-values)), and the rows having some. |
+| `warningCountsByCode()` / `warningCountsByField()` | Warnings by code and by field.                         |
+| `sampleWarnings()`             | The first warnings, capped like the errors.                                        |
 | `hasFatalError()` / `fatalError()` | Whether the run was aborted, and why.                                          |
 | `configurationViolations()`    | The violations when the configuration was invalid.                                 |
 | `structureReport()`            | The [structure validation](data-structure.md), when the columns were known.        |
@@ -57,6 +60,8 @@ reasons — never by the number of rows.
 
 The report is not a persistence mechanism: **store every error from your writer** (each `ProcessedRow` carries its
 errors), e.g. in the staging table, to build complete rejection reports.
+
+The same goes for the warnings (`ProcessedRow::$warnings`).
 
 ### Deciding what to do with a run
 

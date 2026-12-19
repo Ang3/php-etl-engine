@@ -32,8 +32,11 @@ use Ang3\Component\ETL\Contract\WriterInterface;
 use Ang3\Component\ETL\Definition\Definition;
 use Ang3\Component\ETL\Error\EtlError;
 use Ang3\Component\ETL\Exception\InvalidConfigurationException;
+use Ang3\Component\ETL\Exception\InvalidFieldValueException;
+use Ang3\Component\ETL\Exception\UnsupportedFieldValueException;
 use Ang3\Component\ETL\Metadata\ComponentMetadata;
 use Ang3\Component\ETL\Metadata\FieldMetadata;
+use Ang3\Component\ETL\Metadata\InvalidFieldPolicy;
 use Ang3\Component\ETL\Metadata\RowFilterMetadata;
 use Ang3\Component\ETL\Result\EtlReport;
 use Ang3\Component\ETL\Result\ProcessedRow;
@@ -51,6 +54,11 @@ use Ang3\Component\ETL\Result\SkipReason;
  */
 readonly class DefaultPipeline implements PipelineInterface
 {
+    /**
+     * Code of the skip reason of a row skipped through the policy of an invalid field (InvalidFieldPolicy::Skip).
+     */
+    public const INVALID_FIELD_SKIP_REASON = 'invalid_field';
+
     /**
      * @param list<PipelineObserverInterface> $observers
      * @param bool                            $stopOnWriteError      whether a writer failure aborts the run (by default it is reported and the run goes on)
@@ -144,10 +152,11 @@ readonly class DefaultPipeline implements PipelineInterface
         $output = $this->outputRowFactory->create();
         $context = $this->contextFactory->create($dataset, $row, $output, $options);
         $errors = [];
+        $warnings = [];
         $skipReason = $this->applyFilters($definition->filtersOf(FilterPhase::BeforeFields), $context, $report, $errors);
 
         if (null === $skipReason && [] === $errors) {
-            $errors = $this->processFields($definition->fields, $context, $report);
+            $skipReason = $this->processFields($definition->fields, $context, $report, $errors, $warnings);
         }
 
         if (null === $skipReason && [] === $errors) {
@@ -170,6 +179,13 @@ readonly class DefaultPipeline implements PipelineInterface
             RowStatus::Valid => $report->incrementValidRows(),
         };
 
+        // The warnings of an invalid row are not reported: its errors are
+        if (RowStatus::Invalid === $status) {
+            $warnings = [];
+        }
+
+        $report->addWarnings($warnings);
+
         return [new ProcessedRow(
             input: $row,
             output: $output,
@@ -178,6 +194,7 @@ readonly class DefaultPipeline implements PipelineInterface
             sourceLineNumber: $context->sourceLineNumber(),
             errors: $errors,
             skipReason: $skipReason,
+            warnings: $warnings,
         ), $context];
     }
 
@@ -286,27 +303,60 @@ readonly class DefaultPipeline implements PipelineInterface
     }
 
     /**
-     * Processes every field of a row, collecting one error per failing field instead of failing fast.
+     * Processes every field, even after an error, to report all the errors of the row. The validation errors of a field
+     * follow its policy (InvalidFieldPolicy): an error, or a warning with a null or the last valid value, or a skipped row.
      *
      * @param list<FieldMetadata> $fields
+     * @param list<EtlError>      $errors
+     * @param list<EtlError>      $warnings
      *
-     * @return list<EtlError>
+     * @return SkipReason|null why the row is skipped, through the policy of a field
      */
-    private function processFields(array $fields, ContextInterface $context, EtlReport $report): array
+    private function processFields(array $fields, ContextInterface $context, EtlReport $report, array &$errors, array &$warnings): ?SkipReason
     {
-        $errors = [];
+        $skipReason = null;
 
         foreach ($fields as $field) {
             try {
                 $this->fieldProcessor->process($field, $context);
             } catch (\Throwable $e) {
                 $error = $this->errorFactory->create($e, ErrorStage::FieldProcessing, $context, $field);
-                $errors[] = $error;
-                $report->addError($error);
+
+                if (InvalidFieldPolicy::Error === $field->onInvalid || !$error->isValidation()) {
+                    $errors[] = $error;
+                    $report->addError($error);
+                    continue;
+                }
+
+                $warnings[] = $error;
+
+                match ($field->onInvalid) {
+                    InvalidFieldPolicy::Null => $context->set($field->reference, null),
+                    InvalidFieldPolicy::Keep => $context->set($field->reference, self::invalidValue($e)),
+                    default => $skipReason ??= new SkipReason(
+                        self::INVALID_FIELD_SKIP_REASON,
+                        sprintf('The value of the field "%s" is invalid: %s', $field->reference, $error->message),
+                        ['field' => $field->reference, 'code' => $error->errorCode->value],
+                    ),
+                };
             }
         }
 
-        return $errors;
+        return [] === $errors ? $skipReason : null;
+    }
+
+    /**
+     * The value given to the failing step of a field, null when it is unknown.
+     */
+    private static function invalidValue(\Throwable $exception): mixed
+    {
+        for ($current = $exception; null !== $current; $current = $current->getPrevious()) {
+            if ($current instanceof InvalidFieldValueException || $current instanceof UnsupportedFieldValueException) {
+                return $current->value();
+            }
+        }
+
+        return null;
     }
 
     private function writeRow(ProcessedRow $row, ContextInterface $context, EtlReport $report): bool

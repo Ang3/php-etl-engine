@@ -57,6 +57,36 @@ steps: [
 La sortie d'une étape est l'entrée de la suivante. Un champ sans étape garde sa valeur brute. Les options sont validées
 avant la première ligne et résolues une seule fois.
 
+## Valeurs invalides
+
+Par défaut, un champ dont la valeur est invalide (une date illisible, un numéro de téléphone mal formé…) rend sa ligne
+invalide. Sa politique `onInvalid` change ce comportement, champ par champ :
+
+| `InvalidFieldPolicy` | La ligne                                    | Le champ                                                        |
+|----------------------|---------------------------------------------|-----------------------------------------------------------------|
+| `Error` (défaut)     | Invalide, l'erreur est rapportée.           | —                                                               |
+| `Null`               | Reste valide, l'erreur devient un avertissement. | `null`.                                                    |
+| `Keep`               | Reste valide, l'erreur devient un avertissement. | Sa dernière valeur valide : celle reçue par l'étape en échec (`null` si la source est illisible). |
+| `Skip`               | Ignorée (motif `invalid_field`), l'erreur devient un avertissement. | —                                   |
+
+```php
+use Ang3\Component\ETL\Metadata\InvalidFieldPolicy;
+
+// Un téléphone facultatif : un numéro mal formé est écarté, le contact est quand même importé
+new FieldMetadata('phone', new FieldSourceMetadata('Phone'), steps: [
+    new ComponentMetadata('clean'),
+    new ComponentMetadata('phone', ['region' => 'FR']),
+], onInvalid: InvalidFieldPolicy::Null);
+```
+
+- Tous les champs de la ligne sont quand même traités, pour rapporter toutes ses erreurs. Une erreur d'un autre champ
+  (politique `Error`) rend la ligne invalide, quelles que soient les politiques des autres champs : les avertissements
+  d'une ligne invalide ne sont pas rapportés, ses erreurs le sont.
+- Seules les **erreurs de validation** (les données) suivent la politique. Les erreurs techniques (une exception
+  inattendue, un bug) rendent toujours la ligne invalide.
+- Les avertissements sont portés par la ligne (`ProcessedRow::$warnings`, que le writer peut enregistrer) et comptés par
+  le rapport ([`warningCount()`, `warningCountsByCode()`…](errors-and-report.md#le-rapport)).
+
 ## Le contexte
 
 Chaque composant reçoit le `ContextInterface` de la ligne en cours. Il donne accès à :

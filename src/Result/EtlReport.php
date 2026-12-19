@@ -33,6 +33,23 @@ final class EtlReport
     private int $skippedRows = 0;
     private int $writtenRows = 0;
     private int $errorCount = 0;
+    private int $warningCount = 0;
+    private int $rowsWithWarnings = 0;
+
+    /**
+     * @var array<string, int>
+     */
+    private array $warningCountsByCode = [];
+
+    /**
+     * @var array<string, int>
+     */
+    private array $warningCountsByField = [];
+
+    /**
+     * @var list<EtlError>
+     */
+    private array $sampleWarnings = [];
 
     /**
      * @var array<string, int>
@@ -165,6 +182,84 @@ final class EtlReport
         if (\count($this->sampleErrors) < $this->maxSampleErrors) {
             $this->sampleErrors[] = $error;
         }
+    }
+
+    /**
+     * Records the errors which did not invalidate a row, through the policy of their field (InvalidFieldPolicy).
+     *
+     * @param list<EtlError> $warnings warnings of a single row
+     */
+    public function addWarnings(array $warnings): void
+    {
+        if ([] === $warnings) {
+            return;
+        }
+
+        ++$this->rowsWithWarnings;
+
+        foreach ($warnings as $warning) {
+            ++$this->warningCount;
+            self::increment($this->warningCountsByCode, $warning->errorCode->value);
+
+            if (null !== $warning->fieldReference()) {
+                self::increment($this->warningCountsByField, $warning->fieldReference());
+            }
+
+            if (\count($this->sampleWarnings) < $this->maxSampleErrors) {
+                $this->sampleWarnings[] = $warning;
+            }
+        }
+    }
+
+    /**
+     * Number of warnings: errors of fields which did not invalidate their row.
+     */
+    public function warningCount(): int
+    {
+        return $this->warningCount;
+    }
+
+    /**
+     * Number of rows with at least one warning (valid or skipped rows).
+     */
+    public function rowsWithWarnings(): int
+    {
+        return $this->rowsWithWarnings;
+    }
+
+    public function hasWarnings(): bool
+    {
+        return $this->warningCount > 0;
+    }
+
+    /**
+     * Number of warnings by error code (EtlErrorCode value), e.g. ['invalid_phone' => 4].
+     *
+     * @return array<string, int>
+     */
+    public function warningCountsByCode(): array
+    {
+        return $this->warningCountsByCode;
+    }
+
+    /**
+     * Number of warnings by field reference.
+     *
+     * @return array<string, int>
+     */
+    public function warningCountsByField(): array
+    {
+        return $this->warningCountsByField;
+    }
+
+    /**
+     * First warnings, capped like the error samples.
+     *
+     * @return list<EtlError>
+     */
+    public function sampleWarnings(): array
+    {
+        return $this->sampleWarnings;
     }
 
     public function markFatal(EtlError $error): void

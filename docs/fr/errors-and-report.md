@@ -6,7 +6,7 @@
 
 | Échec                                    | Effet                                                                                       |
 |------------------------------------------|---------------------------------------------------------------------------------------------|
-| **Erreur de champ**                      | Jamais fatale. Chaque champ en échec produit une erreur ; la ligne est invalide mais quand même écrite. |
+| **Erreur de champ**                      | Jamais fatale. Chaque champ en échec produit une erreur ; la ligne est invalide mais quand même écrite — sauf si la [politique du champ](fields.md#valeurs-invalides) en fait un avertissement ou ignore la ligne. |
 | **Erreur du writer**                     | Rapportée, le traitement continue — ou fatale avec `stopOnWriteError()`. Les échecs d'ouverture et de fermeture sont fatals. |
 | **Erreur d'un observateur**              | Jamais fatale : rapportée comme une erreur technique, le traitement continue.               |
 | **Erreur de configuration ou de dataset** | Fatale : configuration invalide (avant la première ligne), source de lignes défaillante.   |
@@ -51,6 +51,9 @@ distincts — jamais par le nombre de lignes.
 | `invalidRowCountsByCode()`     | Lignes invalides par code : une ligne compte une fois par code distinct.           |
 | `skippedRowCountsByReason()`   | Lignes ignorées par code de motif.                                                 |
 | `sampleErrors()`               | Les premières erreurs (100 par défaut : `new EtlReport(maxSampleErrors: ...)`).    |
+| `warningCount()` / `rowsWithWarnings()` | Avertissements : erreurs de champs qui n'ont pas invalidé leur ligne ([politiques](fields.md#valeurs-invalides)), et lignes concernées. |
+| `warningCountsByCode()` / `warningCountsByField()` | Avertissements par code et par champ.                  |
+| `sampleWarnings()`             | Les premiers avertissements, plafonnés comme les erreurs.                          |
 | `hasFatalError()` / `fatalError()` | Si l'exécution a été interrompue, et pourquoi.                                 |
 | `configurationViolations()`    | Les violations quand la configuration était invalide.                              |
 | `structureReport()`            | La [validation de structure](data-structure.md), quand les colonnes étaient connues. |
@@ -58,6 +61,8 @@ distincts — jamais par le nombre de lignes.
 
 Le rapport n'est pas un mécanisme de persistance : **enregistrez toutes les erreurs depuis votre writer** (chaque
 `ProcessedRow` porte ses erreurs), par exemple dans la table de staging, pour construire des rapports de rejet complets.
+
+De même pour les avertissements (`ProcessedRow::$warnings`).
 
 ### Décider de la suite d'une exécution
 

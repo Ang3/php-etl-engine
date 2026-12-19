@@ -18,6 +18,7 @@ final readonly class ProcessedRow
     /**
      * @param list<EtlError>  $errors     errors of the row (fields, row validators, row filters)
      * @param SkipReason|null $skipReason why the row was skipped, when its status is RowStatus::Skipped
+     * @param list<EtlError>  $warnings   errors which did not invalidate the row, through the policy of their field (InvalidFieldPolicy)
      */
     public function __construct(
         public RowInterface $input,
@@ -27,6 +28,7 @@ final readonly class ProcessedRow
         public ?int $sourceLineNumber = null,
         public array $errors = [],
         public ?SkipReason $skipReason = null,
+        public array $warnings = [],
     ) {
     }
 
@@ -38,6 +40,11 @@ final readonly class ProcessedRow
     public function isInvalid(): bool
     {
         return RowStatus::Invalid === $this->status;
+    }
+
+    public function hasWarnings(): bool
+    {
+        return [] !== $this->warnings;
     }
 
     public function isSkipped(): bool

@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, minor versions may contain breaking changes.
 
+## [0.3.0] - Unreleased
+
+### Added
+
+- Policy of the invalid values, field by field: `FieldMetadata::$onInvalid` (`InvalidFieldPolicy`). `Error` (default)
+  keeps the current behaviour, the row is invalid; `Null` and `Keep` keep the row valid with the field set to null or to
+  its last valid value; `Skip` skips the row (reason `invalid_field`). Only the validation errors follow the policy, the
+  technical errors always make the row invalid.
+- Warnings: the errors which did not invalidate their row are carried by `ProcessedRow::$warnings` and counted by the
+  report (`warningCount()`, `rowsWithWarnings()`, `warningCountsByCode()`, `warningCountsByField()`,
+  `sampleWarnings()`).
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
